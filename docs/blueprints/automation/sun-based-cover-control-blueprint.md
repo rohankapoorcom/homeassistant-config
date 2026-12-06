@@ -27,17 +27,17 @@ This blueprint creates an automation that:
 ### Triggers
 - **Sunset**: Closes shades after sunset
 - **Sunrise + Offset**: Opens shades after sunrise with configurable offset (default 90 minutes)
-- **Window/Door Close**: Triggers evaluation of whether shades should close based on sun position
+- **Window/Door Close**: Triggers close evaluation only when the sensor changes from open (`on`) to closed (`off`). Returning from `unavailable` or `unknown` does not match
 - **System Start**: Runs on Home Assistant startup
-- **Automation Reload**: Runs when automation is reloaded
+- **Automation Reload**: Runs when automations are reloaded
 
 ### Actions
-- **Close Sequence**: 
+- **Close Sequence**:
   - Checks if windows/doors are closed
   - Applies optional delay before closing
   - Closes the cover entity
   - Executes notification action
-  - **Note**: Window/door close trigger evaluates sun position conditions, not a separate close sequence
+  - **Note**: The window/door trigger requires `from: 'on'` and `to: 'off'`, so a Z-Wave restart (`unavailable` to `off`) does not close the cover
   
 - **Open Sequence**:
   - Waits for presence sensor to be off (if configured)
@@ -45,7 +45,7 @@ This blueprint creates an automation that:
   - Executes notification action
 
 ### Smart Features
-- **Window/Door Integration**: Prevents closing shades when windows/doors are open
+- **Window/Door Integration**: Prevents closing shades when windows/doors are open. A restart that restores the sensor from `unavailable` does not count as closed
 - **Presence Awareness**: Optional presence sensor check before opening
 - **Configurable Timing**: Customizable sunrise offset and close delay
 - **Notification Support**: LED feedback or script execution
@@ -141,7 +141,8 @@ This blueprint creates an automation that:
 
 ## Troubleshooting
 - **Shades not opening**: Check sunrise offset timing and presence sensor configuration
-- **Shades not closing**: Verify window/door sensor is working correctly
+- **Shades not closing**: Verify the window/door sensor changes from `on` to `off`. Recovery from `unavailable` does not count
+- **Shades close when the Z-Wave network restarts**: The close trigger must use `from: 'on'` and `to: 'off'`
 - **Notifications not working**: Ensure notification action is properly configured for your devices
 - **Template errors**: Verify all sensor entities exist and are accessible
 

@@ -200,11 +200,13 @@ automation:
     alias: Manage Living Room Sheers on Window Close
     description: >-
       Automatically closes the living room sheers when the windows are closed.
-      Monitors the living room windows binary sensor state.
+      The window sensor must change from open to closed, so a Z-Wave restart
+      that returns the sensor from unavailable does not close them.
     mode: single
     triggers:
       - trigger: state
         entity_id: binary_sensor.living_room_windows
+        from: 'on'
         to: 'off'
       - trigger: homeassistant
         event: start

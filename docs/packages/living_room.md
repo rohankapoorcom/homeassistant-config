@@ -89,7 +89,8 @@ This package provides comprehensive living room automation with:
 | `8fbfa021-9205-4f56-b3a0-9eea04900c42` | Living Room Scene Controls | Fan speed control via Zooz switch | Zooz switch scenes | Fan percentage control |
 | `38a41f0a-5b07-4efc-804c-3e19fadc156b` | Living Room Scene Controller Status Lights | LED status mapping for fan states | Fan state changes | LED status updates |
 | `023bc818-9231-4450-b15b-1dc7692f3fbb` | Living Room Light Switch Scene Controls | Curtain and sheer control | Inovelli switch buttons | Cover control with LED feedback |
-| `3f0b4ba4-678b-4b37-b956-440b78c98dbe` | Manage the Living Room Curtains | Sun and window-based curtain control | Sun events, window state | Automatic curtain control |
+| `3f0b4ba4-678b-4b37-b956-440b78c98dbe` | Manage the Living Room Curtains | Sun and window-based curtain control | Sun events, window open to closed | Automatic curtain control |
+| `c1febace-175f-47ef-9c1a-3ffe22a96ccf` | Manage Living Room Sheers on Window Close | Close sheers when windows close | Window open to closed, startup | Close sheers |
 
 ### Living Room Media TV Package
 
@@ -125,10 +126,15 @@ This package provides comprehensive living room automation with:
 - **LED Feedback**: Open/close effect on all actions
 
 #### Manage the Living Room Curtains
-- **Triggers**: Sunset, sunrise +1:30, window state, Home Assistant start
-- **Logic**: Close at sunset or when windows closed, open 90 minutes after sunrise
-- **Window Integration**: Only closes curtains when windows are closed
+- **Triggers**: Sunset, sunrise +1:30, window `on` to `off`, Home Assistant start
+- **Logic**: Close at sunset or when windows close, open 90 minutes after sunrise
+- **Window Integration**: Only closes curtains when windows are closed. `unavailable` to `off` does not count as a close
 - **LED Feedback**: Open/close effect on switch
+
+#### Manage Living Room Sheers on Window Close
+- **Triggers**: `binary_sensor.living_room_windows` from `on` to `off`, Home Assistant start, automation reload
+- **Logic**: Closes `cover.living_room_sheers` when the windows change from open to closed and are still closed
+- **LED Feedback**: Open/close effect on the living room light switch
 
 #### Handle Shield Emulated Roku Harmony Commands
 - **Blueprint**: `rohankapoorcom/emulated-roku.yaml`
