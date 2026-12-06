@@ -1,0 +1,29 @@
+# Board: Generic ESP32 Board (Generic)
+# Definition: definitions/boards/generic-esp32/manifest.yaml
+
+esphome:
+  name: master-bedroom-air-filter
+  friendly_name: Master Bedroom Air Filter
+
+esp32:
+  variant: esp32
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "qDcmbVl9e/OlU6LfE+vhoc/PwcFikJybhH5K6VGjlYk="
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: Master Bedroom  Fallback Hotspot
+    password: "XZVdX5xw3kKY"
+
+captive_portal:
