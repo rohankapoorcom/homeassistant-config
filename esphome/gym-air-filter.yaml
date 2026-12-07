@@ -1,6 +1,6 @@
 substitutions:
-  device_name: office-air-filter
-  friendly_name: Office Air Filter
+  device_name: gym-air-filter
+  friendly_name: Gym Air Filter
   rx_pin: GPIO16
   tx_pin: GPIO17
 
@@ -95,7 +95,7 @@ sensor:
   - platform: levoit
     levoit: levoitcore300
     name: "Air Quality Level"
-    id: office_air_quality_level
+    id: gym_air_quality_level
     type: aqi
     device_class: ""
     icon: mdi:gauge
@@ -103,7 +103,7 @@ sensor:
     on_value:
       then:
         - text_sensor.template.publish:
-            id: office_air_quality
+            id: gym_air_quality
             state: !lambda |-
               switch (static_cast<int>(x)) {
                 case 1: return std::string("excellent");
@@ -136,7 +136,7 @@ text_sensor:
   # "bad" is an alias of poor in pyvesync, so the state is "poor".
   - platform: template
     name: "Air Quality"
-    id: office_air_quality
+    id: gym_air_quality
     icon: mdi:air-filter
     update_interval: never
   - platform: levoit
