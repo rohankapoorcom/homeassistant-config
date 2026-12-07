@@ -65,7 +65,6 @@ mqtt_discoverystream_alt:
         - sensor.office_illuminance
         - sensor.office_speakers_volume
         - sensor.office_temperature
-        - sensor.office_us_air_quality_index
         - sensor.standing_desk_desk_height
         - switch.office_ceiling_mics_mute
         - switch.office_computers_in_kitchen_mute

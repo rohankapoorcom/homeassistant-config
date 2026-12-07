@@ -28,7 +28,7 @@ The air quality package provides:
 - **Living Room**: Living room air quality monitoring
 - **Guest Room**: Guest room air quality monitoring
 - **Downstairs Hallway**: Downstairs hallway air quality monitoring
-- **Office**: Office US AQI, calculated from the gym Core 300S PM2.5 sensor
+- **Gym**: Gym US AQI, calculated from the gym Core 300S PM2.5 sensor
 - **Comprehensive Coverage**: Full home air quality coverage
 
 ### AQI Calculation Algorithm
@@ -60,7 +60,7 @@ The air quality package provides:
   - **Device Class**: aqi
   - **Source**: `sensor.downstairs_hallway_air_quality_pm2_5`
 
-- `sensor.office_us_air_quality_index`: Office US AQI
+- `sensor.gym_us_air_quality_index`: Gym US AQI
   - **Unique ID**: `812df63a-c97e-40bd-bb8e-e7370cd2d972`
   - **Device Class**: aqi
   - **Source**: `sensor.gym_air_filter_air_quality_pm2_5`

@@ -39,5 +39,5 @@ template:
       path: rohankapoorcom/us_aqi.yaml
       input:
         reference_entity: sensor.gym_air_filter_air_quality_pm2_5
-    name: office_us_air_quality_index
+    name: gym_us_air_quality_index
     unique_id: 812df63a-c97e-40bd-bb8e-e7370cd2d972

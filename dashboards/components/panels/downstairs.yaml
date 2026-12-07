@@ -169,6 +169,8 @@ cards:
               - type: entity
                 entity: sensor.gym_sensor_humidity
               - type: entity
+                entity: sensor.gym_us_air_quality_index
+              - type: entity
                 entity: binary_sensor.gym_sliding_door_open
           - type: grid
             cards:
