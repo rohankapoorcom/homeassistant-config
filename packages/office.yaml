@@ -60,6 +60,7 @@ mqtt_discoverystream_alt:
         - script.set_office_lights_25_percent
         - script.set_office_lights_50_percent
         - script.set_office_lights_75_percent
+        - sensor.office_air_filter_aqi
         - sensor.office_air_filter_fan_speed
         - sensor.office_humidity
         - sensor.office_illuminance
@@ -191,9 +192,9 @@ template:
           - action: light.turn_off
             target:
               entity_id: light.office_backlighting
-  # Core 300S keeps the last manual percentage while Auto or Sleep is
+  # Eleva 300X keeps the last manual percentage while Auto or Sleep is
   # active, so the label has to follow preset_mode before percentage.
-  # Speeds publish as 33, 66, and 100.
+  # Four speeds publish as 25, 50, 75, and 100.
   - sensor:
       - unique_id: 311cabf9-656b-4be1-894b-7265bce5a9a7
         name: Office Air Filter Fan Speed
@@ -209,12 +210,14 @@ template:
             Auto
           {% elif preset == 'Sleep' %}
             Sleep
-          {% elif preset == 'Manual' and percentage <= 33 %}
+          {% elif preset == 'Manual' and percentage <= 25 %}
             Low
-          {% elif preset == 'Manual' and percentage <= 66 %}
+          {% elif preset == 'Manual' and percentage <= 50 %}
             Medium
-          {% elif preset == 'Manual' %}
+          {% elif preset == 'Manual' and percentage <= 75 %}
             High
+          {% elif preset == 'Manual' %}
+            Turbo
           {% else %}
             Unknown
           {% endif %}
@@ -337,14 +340,15 @@ script:
         data:
           percentage: 99
 
-  # Tap cycle: Auto, Sleep, and Off go to Low. Low, Medium, and High
-  # then advance, with High returning to Low. Auto is only restored by
-  # set_office_air_filter_fan_auto.
+  # Tap cycle: Auto, Sleep, and Off go to Low. Manual speeds then
+  # advance Low, Medium, High, Turbo, and Turbo returns to Low.
+  # Auto is only restored by set_office_air_filter_fan_auto.
+  # Eleva 300X reports those speeds as 25, 50, 75, and 100.
   cycle_office_air_filter_fan:
     alias: Cycle Office Air Filter Fan
     description: >-
-      Moves the Core 300S from Auto, Sleep, or Off to Low, Low to
-      Medium, Medium to High, and High back to Low.
+      Moves the Eleva 300X from Auto, Sleep, or Off to Low, then
+      Medium, High, Turbo, and back to Low.
     mode: single
     sequence:
       - condition: template
@@ -358,13 +362,13 @@ script:
                       'fan.office_air_filter_fan', 'preset_mode', 'Manual')
                     and state_attr(
                       'fan.office_air_filter_fan', 'percentage') | float(0)
-                      <= 33 }}
+                      <= 25 }}
             sequence:
               - action: fan.turn_on
                 target:
                   entity_id: fan.office_air_filter_fan
                 data:
-                  percentage: 66
+                  percentage: 50
           - conditions:
               - condition: template
                 value_template: >
@@ -373,7 +377,22 @@ script:
                       'fan.office_air_filter_fan', 'preset_mode', 'Manual')
                     and state_attr(
                       'fan.office_air_filter_fan', 'percentage') | float(0)
-                      <= 66 }}
+                      <= 50 }}
+            sequence:
+              - action: fan.turn_on
+                target:
+                  entity_id: fan.office_air_filter_fan
+                data:
+                  percentage: 75
+          - conditions:
+              - condition: template
+                value_template: >
+                  {{ is_state('fan.office_air_filter_fan', 'on')
+                    and is_state_attr(
+                      'fan.office_air_filter_fan', 'preset_mode', 'Manual')
+                    and state_attr(
+                      'fan.office_air_filter_fan', 'percentage') | float(0)
+                      <= 75 }}
             sequence:
               - action: fan.turn_on
                 target:
@@ -385,11 +404,11 @@ script:
             target:
               entity_id: fan.office_air_filter_fan
             data:
-              percentage: 33
+              percentage: 25
 
   set_office_air_filter_fan_auto:
     alias: Set Office Air Filter Fan Auto
-    description: Returns the Core 300S fan to Auto, turning it on if needed.
+    description: Returns the Eleva 300X fan to Auto, turning it on if needed.
     mode: single
     sequence:
       - condition: template

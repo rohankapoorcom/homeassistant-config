@@ -111,6 +111,11 @@ cards:
               group_by:
                 func: avg
                 duration: 30min
+            - entity: sensor.office_air_filter_aqi
+              name: Office
+              group_by:
+                func: avg
+                duration: 30min
           apex_config:
             legend:
               show: false

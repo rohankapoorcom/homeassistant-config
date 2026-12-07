@@ -238,6 +238,8 @@ cards:
               - type: entity
                 entity: sensor.office_humidity
               - type: entity
+                entity: sensor.office_air_filter_aqi
+              - type: entity
                 entity: binary_sensor.office_lights_occupancy
               - type: entity
                 entity: binary_sensor.office_sliding_door_open
