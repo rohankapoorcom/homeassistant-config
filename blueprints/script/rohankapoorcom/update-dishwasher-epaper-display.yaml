@@ -28,7 +28,7 @@ sequence:
       background: white
       rotate: 0
       ttl: 300
-      dither: false
+      dither: none
       payload:
         - type: text
           value: "{{ state }}"

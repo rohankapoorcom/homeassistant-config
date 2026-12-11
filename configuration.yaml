@@ -28,7 +28,6 @@ frontend:
     - /hacsfiles/custom-sidebar/custom-sidebar-plugin.js
 
 lovelace:
-  mode: storage
   dashboards:
     my-home:
       mode: yaml
