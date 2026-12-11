@@ -330,7 +330,7 @@ cards:
               mop: Mop
               vacuum: Vacuum
               vacuum_and_mop: Vacuum + Mop
-              vacuum_then_mop: Vacuum -> Mop
+              vacuum_then_mop: Vacuum → Mop
             tap_action:
               action: call-service
               service: select.select_option
@@ -371,7 +371,7 @@ cards:
               mop: Mop
               vacuum: Vacuum
               vacuum_and_mop: Vacuum + Mop
-              vacuum_then_mop: Vacuum -> Mop
+              vacuum_then_mop: Vacuum → Mop
         card_mod:
           style: |
             ha-card {
@@ -631,7 +631,7 @@ cards:
               mop: Mop
               vacuum: Vacuum
               vacuum_and_mop: Vacuum + Mop
-              vacuum_then_mop: Vacuum -> Mop
+              vacuum_then_mop: Vacuum → Mop
             tap_action:
               action: call-service
               service: select.select_option
@@ -672,6 +672,7 @@ cards:
               mop: Mop
               vacuum: Vacuum
               vacuum_and_mop: Vacuum + Mop
+              vacuum_then_mop: Vacuum → Mop
         card_mod:
           style: |
             ha-card {
@@ -845,7 +846,7 @@ cards:
               mop: Mop
               vacuum: Vacuum
               vacuum_and_mop: Vacuum + Mop
-              vacuum_then_mop: Vacuum -> Mop
+              vacuum_then_mop: Vacuum → Mop
             tap_action:
               action: call-service
               service: select.select_option
@@ -886,6 +887,7 @@ cards:
               mop: Mop
               vacuum: Vacuum
               vacuum_and_mop: Vacuum + Mop
+              vacuum_then_mop: Vacuum → Mop
         card_mod:
           style: |
             ha-card {
