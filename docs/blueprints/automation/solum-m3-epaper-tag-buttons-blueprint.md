@@ -21,9 +21,9 @@ This blueprint creates automations for the physical buttons on Solum M3 E-Paper 
 ## Functionality
 This blueprint creates an automation that:
 
-1. **Monitors e-paper events**: Listens for `open_epaper_link_event` events
+1. **Monitors button events**: Listens for `event.received` on the tag's Button event entity
 2. **Filters by device**: Only responds to events from specified e-paper tags
-3. **Handles button presses**: Processes both left and right button events
+3. **Handles button presses**: Processes both left (`button2`) and right (`button1`) button events
 4. **Maps to actions**: Executes the appropriate action based on which button was pressed
 5. **Supports multiple devices**: Can handle multiple e-paper tags simultaneously
 
@@ -74,7 +74,9 @@ This blueprint creates an automation that:
 - Designed specifically for Solum M3 e-paper tags running OpenEPaperLink firmware
 - Supports both physical buttons on the e-paper tag
 - Can handle multiple e-paper tags in a single automation
-- Uses event-based triggers for reliable button detection
+- Uses the tag's Button event entity (`button1` right, `button2` left)
+- OpenEPaperLink 4.0 removed the `open_epaper_link_event` bus event
+- The Button event entity is created disabled until the tag reports a real press
 - Single mode execution ensures reliable operation
 - Silent error handling for maximum exceeded scenarios
 - Perfect for creating interactive displays with physical controls

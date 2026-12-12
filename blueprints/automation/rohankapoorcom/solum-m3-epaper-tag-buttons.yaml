@@ -27,17 +27,21 @@ blueprint:
   source_url: https://github.com/rohankapoorcom/homeassistant-config/blob/master/blueprints/automation/rohankapoorcom/solum-m3-epaper-tag-buttons.yaml
 mode: single
 max_exceeded: silent
-variables:
-  epaper_tag: !input 'epaper_tag'
 triggers:
-  - trigger: event
-    event_type: open_epaper_link_event
-condition: "{{ trigger.event.data.device_id in epaper_tag }}"
+  # OpenEPaperLink 4.0 replaced the open_epaper_link_event bus event with a
+  # Button event entity. button1 is the right button, button2 the left.
+  - trigger: event.received
+    target:
+      device_id: !input epaper_tag
+    options:
+      event_type:
+        - button1
+        - button2
 actions:
   - variables:
-      button_id: '{{ trigger.event.data.type }}'
+      button_id: '{{ trigger.to_state.attributes.event_type }}'
   - choose:
-      - conditions: '{{ button_id == "BUTTON1" }}'
+      - conditions: '{{ button_id == "button1" }}'
         sequence: !input button_1
-      - conditions: '{{ button_id == "BUTTON2" }}'
+      - conditions: '{{ button_id == "button2" }}'
         sequence: !input button_2
