@@ -398,6 +398,12 @@ def look(host: str) -> HostProbe:
     )
 
 
+def answers(host: str) -> bool:
+    """True if anything LocalThings can talk to answered at `host`."""
+    scan = look(host)
+    return bool(scan.confirmed or scan.plaintext_port is not None or scan.legacy_http)
+
+
 @dataclass(frozen=True)
 class PlaintextIdentity:
     """What the device said about itself before we authenticated to it.
@@ -438,6 +444,15 @@ def _source_ip(host: str) -> str | None:
             return None
 
 
+def _ipv4(host: str) -> str | None:
+    """`host` as an IPv4 literal: multicast discovery takes no hostname (#902)."""
+    try:
+        return str(socket.getaddrinfo(host, None, socket.AF_INET)[0][4][0])
+    except (OSError, IndexError) as exc:
+        _LOGGER.debug("No IPv4 address for %s; skipping multicast discovery: %s", host, exc)
+        return None
+
+
 def _ocf_responders(host: str) -> tuple:
     """Every OCF responder at `host`, found over multicast (#540).
 
@@ -448,12 +463,13 @@ def _ocf_responders(host: str) -> tuple:
     """
     from smartthings_local.protocol.ocf_multicast import discover_ocf_responders
 
-    interface = _source_ip(host)
-    if interface is None:
+    address = _ipv4(host)
+    interface = _source_ip(address) if address is not None else None
+    if address is None or interface is None:
         return ()
     try:
         found = discover_ocf_responders(
-            host,
+            address,
             interface_address=interface,
             per_read_timeout=PLAINTEXT_READ_TIMEOUT_S,
             retries=PLAINTEXT_DISCOVERY_RETRIES,
@@ -510,14 +526,24 @@ def _discover_advertised_ports(host: str) -> tuple[tuple[int, ...], int | None]:
     return tuple(ports), answered
 
 
-def moved_secure_port(host: str, current: int, device_id: str | None = None) -> int | None:
-    """The secure port the device now advertises, if it isn't `current`.
+def moved_secure_port(
+    host: str,
+    current: int,
+    device_id: str | None = None,
+    *,
+    probe_scan: bool = False,
+    include_current: bool = False,
+) -> int | None:
+    """A different secure port the device now answers on, if there is one.
 
     For a reconnect whose handshake failed: ports are kernel-assigned and
     move across a power cycle (WD86 58227 -> 41820, #435), so the stored
-    one can go stale while the device is fine. One sequential plaintext
-    lookup, nothing scanned. 5684 is never returned: it answers on any
-    board, and on the S61B it served no PSK session at all (#435).
+    one can go stale while the device is fine. The plaintext advertisement
+    is tried first, then, with `probe_scan`, the slower ClientHello probe
+    (AV boards advertise nothing in plaintext). 5684 is never returned: it
+    answers on any board, and on the S61B it served no PSK session at all
+    (#435). With `include_current`, `current` is returned when it is the
+    port found: a device that came up during the failed handshake.
 
     When 5683 is answered by a non-appliance stack (#540), its ports are
     not the device's: the responder whose `di` is the entry's `device_id`
@@ -530,7 +556,25 @@ def moved_secure_port(host: str, current: int, device_id: str | None = None) -> 
             from smartthings_local.protocol.ocf_multicast import secure_ports_for_di
 
             advertised = secure_ports_for_di(_ocf_responders(host), device_id)
-    return next((port for port in advertised if port not in (current, MULTICAST_SECURE_PORT)), None)
+    skip = (current, MULTICAST_SECURE_PORT)
+    moved = next((port for port in advertised if port not in skip), None)
+    if moved is not None:
+        return moved
+    if include_current and current in advertised:
+        return current
+    if not probe_scan:
+        return None
+    try:
+        live = _clienthello_scan(host, _probe_ports(advertised), _preferred_port(advertised))
+        for port in live:
+            if port not in skip:
+                _LOGGER.debug("port on %s moved via ClientHello probe: %s", host, port)
+                return port
+        if include_current and current in live:
+            return current
+    except Exception as exc:
+        _LOGGER.debug("ClientHello probe during port rediscovery on %s failed: %s", host, exc)
+    return None
 
 
 def _read_plaintext_identity(host: str, port: int) -> PlaintextIdentity | None:

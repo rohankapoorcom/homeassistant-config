@@ -17,8 +17,18 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
+from . import audio_notify, camera_dash
+from .announce import async_watch_alive
+from .cleanup import async_delete_removed_issues, async_notify_removed, async_reconcile_entities
 from .const import CONF_DEVICE_TYPE, CONF_HOST, CONF_PORT, CONF_SERIAL, DOMAIN, PLATFORMS
-from .coordinator import LocalThingsCoordinator, snapshot_store
+from .coordinator import (
+    LocalThingsCoordinator,
+    disabled_subdevice_keys,
+    last_state_store,
+    mode_spec_store,
+    snapshot_store,
+)
+from .devices import device_info_get
 from .entity import async_load_instance_names
 from .registry.identity import resolve_serial
 from .rekey import rekey_entry
@@ -199,56 +209,6 @@ def _relabel_particulate_statistics(hass: HomeAssistant, entry: ConfigEntry) -> 
     return True
 
 
-# The dryer's dryLevel and dryTime moved from SensorDesc to SelectDesc in
-# #439. unique_ids are scoped by (integration, platform), so that move can't
-# rewrite the old rows -- they can only be dropped, and until they are, each
-# upgraded dryer keeps a permanently-unavailable `sensor.<name>_dry_level`
-# (and `_dry_time`) carrying the user's rename and area.
-#
-# Tail-matched for the same reason as _PARTICULATE_KEY_RE above: the id is
-# f"{DOMAIN}_{serial}_{state_key}" with an optional subdevice prefix and a
-# trailing `_<n>` instance, and matching the tail keeps working for a renamed
-# entity. No device-type gate is needed -- no registry binds a sensor-domain
-# dry_level or dry_time any more, so the domain check plus this tail is
-# already exact.
-_MOVED_TO_SELECT_KEY_RE = re.compile(r"_(?:dry_level|dry_time)(?:_\d+)?$")
-
-
-@callback
-def _drop_sensors_superseded_by_selects(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Drop the sensor rows dryer.py's dry_level/dry_time selects supersede.
-
-    Runs on every setup rather than as a numbered migration. The sweep is
-    idempotent -- after the first pass there is nothing left matching the
-    pattern in the sensor domain -- so a version gate would buy only running
-    it once, at the cost of a bump that makes the *whole entry* fail to load
-    on a downgrade (`entry.version > 4` in async_migrate_entry) instead of
-    losing two entities. That trade isn't worth it for a registry tidy-up.
-
-    Not gated on the select existing either: dry_level is field-gated and
-    dry_time carries an exists_fn, so on a board reporting neither there is
-    no replacement -- but the sensor is equally dead there, because no
-    registry binds these keys to the sensor platform any more.
-    """
-    ent_reg = er.async_get(hass)
-    for registry_entry in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
-        if registry_entry.domain != "sensor":
-            continue
-        if not _MOVED_TO_SELECT_KEY_RE.search(registry_entry.unique_id):
-            continue
-        # INFO, not debug: this is irreversible and takes the user's rename,
-        # area and any automation reference with it. The replacement is named
-        # by platform only -- deriving `select.<object_id>` from this row
-        # would be a guess, since a renamed sensor's object id is not the one
-        # the new select gets.
-        _LOGGER.info(
-            "Removing %s, superseded by a select entity on the same device; "
-            "update any automation or dashboard that referenced it",
-            registry_entry.entity_id,
-        )
-        ent_reg.async_remove(registry_entry.entity_id)
-
-
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate an entry to the current version.
 
@@ -320,10 +280,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
 
-    # Before the platforms register anything, so an upgraded dryer never has
-    # the dead sensor row and its replacement select alive at the same time.
-    _drop_sensors_superseded_by_selects(hass, entry)
-
     coordinator = LocalThingsCoordinator(hass, entry)
 
     # Before the first refresh, so the coordinator keeps rescheduling even
@@ -332,24 +288,44 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # legitimately have zero live entities (every one of them disabled, say).
     # Without this the entry loads once and never polls again (issue #295).
     entry.async_on_unload(coordinator.async_add_listener(lambda: None))
+    await coordinator.async_load_mode_specs()
 
-    try:
-        await coordinator.async_config_entry_first_refresh()
-    except ConfigEntryNotReady:
-        # An entry that has polled successfully before comes up on its last
-        # known entity set and keeps retrying on the normal poll interval,
-        # rather than sitting in setup-retry with a device that reads as
-        # broken and entities that exist only as registry rows (issue #295).
-        #
-        # An entry that has never reached the device has no snapshot, so
-        # there is nothing to show and no device metadata to name it with --
-        # that case still fails, which is also what keeps the door open for
-        # setup flows that need to interact with the device (issue #168).
-        if not await coordinator.async_rehydrate():
+    # An entry that has polled before comes up straight from its discovery
+    # snapshot and makes its first connection in the background. Waiting
+    # for that connection here held up Home Assistant's startup by the full
+    # handshake and poll timeouts whenever the appliance was switched off,
+    # only to end up on the same snapshot anyway.
+    if await coordinator.async_rehydrate():
+        # Start out as an offline load always has: entities unavailable until
+        # the device answers, and no "Error fetching" from the base class
+        # when an appliance that is simply switched off fails that first poll.
+        # The one exception is an appliance that was powered off when this
+        # entry last closed, which carries on as off.
+        coordinator.last_update_success = await coordinator.async_restore_off_state()
+        # This refresh starts before the platforms are forwarded, so a device
+        # that answers quickly can finish its live discovery while setup is
+        # still going. Either way the platforms register the snapshot's
+        # entities plus the live ones, and add anything later discovery finds
+        # in place (see coordinator.registrable).
+        entry.async_create_background_task(
+            hass, coordinator.async_refresh(), f"{DOMAIN} first refresh {entry.entry_id}"
+        )
+    else:
+        try:
+            await coordinator.async_config_entry_first_refresh()
+        except ConfigEntryNotReady:
+            # An entry that has never reached the device has no snapshot, so
+            # there is nothing to show and no device metadata to name it with
+            # -- that case still fails, which is also what keeps the door open
+            # for setup flows that need to interact with the device (issue
+            # #168).
             await coordinator.async_close()
             raise
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
+    # Only an install that opts in serves the camera views (CONF_CAMERA_CASTING).
+    if coordinator.camera_casting_enabled:
+        camera_dash.async_register_views(hass)
 
     # Send the DTLS close_notify on Core shutdown, not just on unload (issue
     # #254): HA doesn't unload entries on a plain Core restart, so a restart
@@ -378,18 +354,43 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # toggle not working. Every other option (CONF_LEARN_MODES,
     # CONF_BYPASS_REMOTE_CONTROL, ...) is read live on its own next use and
     # has no comparable standing state to refresh, so this listener exists
-    # for cloud courses specifically rather than as a general
-    # options-changed hook. Must be a coroutine function -- HA wraps
+    # for cloud courses and the subdevice choice, which reloads, rather than
+    # as a general options-changed hook. Must be a coroutine function -- HA wraps
     # whatever an update listener returns in async_create_task, which raises
     # on a plain callback's None.
-    async def _async_options_updated(_hass: HomeAssistant, _entry: ConfigEntry) -> None:
-        coordinator._on_cloud_courses_changed()
-
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
+    # Before the platforms register, so a replaced row and its replacement
+    # are never both alive.
+    async_notify_removed(hass, entry, async_reconcile_entities(hass, entry, coordinator))
     coordinator.instance_names = await async_load_instance_names(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    coordinator.async_watch_late_evidence()
+    if coordinator.is_tv() and (
+        unwatch := await async_watch_alive(
+            hass, entry.data[CONF_HOST], coordinator.async_device_announced
+        )
+    ):
+        entry.async_on_unload(unwatch)
     return True
+
+
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """React to an options-flow save (see async_setup_entry)."""
+    coordinator: LocalThingsCoordinator | None = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if coordinator is None:
+        return
+    # Subdevices are chosen at discovery, so a changed choice needs a fresh
+    # setup. Reloading here, after the save, is what lets it see the new one.
+    if disabled_subdevice_keys(entry.options) != coordinator.disabled_keys:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+        return
+    if coordinator.camera_casting_enabled:
+        camera_dash.async_register_views(hass)
+    else:
+        # Ends a camera this TV is casting; the views refuse it from now on.
+        await coordinator.playback.async_close()
+    coordinator._on_cloud_courses_changed()
 
 
 async def async_remove_config_entry_device(
@@ -419,20 +420,24 @@ async def async_remove_config_entry_device(
     coordinator: LocalThingsCoordinator | None = hass.data.get(DOMAIN, {}).get(entry.entry_id)
     if coordinator is None:
         return True  # entry not loaded -- nothing claims this device
-    live = set(coordinator.device_info.get("identifiers") or set())
+    live = set(device_info_get(coordinator.device_info, "identifiers") or set())
     for subdevice in coordinator.subdevices:
-        live |= set(coordinator.device_info_for(subdevice).get("identifiers") or set())
+        live |= set(device_info_get(coordinator.device_info_for(subdevice), "identifiers") or set())
     return not (device.identifiers & live)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Delete the discovery snapshot this entry accumulated (issue #295).
+    """Delete the discovery snapshot (issue #295) and remembered modeSpecs
+    (#600) this entry accumulated.
 
     Nothing else would: the store is keyed on entry_id, so re-adding the same
     appliance mints a new one and the old file would linger in .storage
     forever.
     """
     await snapshot_store(hass, entry).async_remove()
+    await mode_spec_store(hass, entry).async_remove()
+    await last_state_store(hass, entry).async_remove()
+    async_delete_removed_issues(hass, entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -440,4 +445,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         coordinator: LocalThingsCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.async_close()
+        if not hass.data[DOMAIN]:
+            audio_notify.async_clear(hass)
     return unloaded

@@ -71,6 +71,7 @@ CONF_RETAIN_STATE = "retain_state"
 CONF_STALE_AFTER = "stale_after"
 CONF_UNIQUE_PREFIX = "unique_prefix"
 CONF_UNIQUE_ENTITY_PREFIX = "unique_entity_prefix"
+CONF_UNIQUE_DEVICE_PREFIX = "unique_device_prefix"
 
 CONF_TILDA = "~"
 

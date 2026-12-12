@@ -1,0 +1,460 @@
+{
+  "config": {
+    "flow_title": "{thermostat}",
+    "step": {
+      "user": {
+        "title": "Wie Home Assistant den Nest erreicht",
+        "menu_options": {
+          "nestlocal": "MQTT",
+          "zigbee2mqtt": "Zigbee2MQTT",
+          "zha": "ZHA",
+          "matter": "Matter"
+        }
+      },
+      "confirm": {
+        "description": "{thermostat} zu unfr0zen hinzufügen?"
+      },
+      "nestlocal": {
+        "data": {
+          "base": "Topic"
+        },
+        "data_description": {
+          "base": "Präfix von nestlocal und Seriennummer des Geräts, z. B. nestlocal/02AA01AC123456AB"
+        }
+      },
+      "zigbee2mqtt": {
+        "data": {
+          "base": "Zigbee2MQTT-Basis-Topic"
+        }
+      },
+      "zigbee2mqtt_device": {
+        "data": {
+          "friendly_name": "Thermostat"
+        }
+      },
+      "zha": {
+        "data": {
+          "device_id": "Thermostat"
+        }
+      },
+      "matter": {
+        "data": {
+          "device_id": "Thermostat"
+        }
+      }
+    },
+    "error": {
+      "no_schedule": "Keine heating_times oder Designliste auf diesem Topic: Präfix und Seriennummer prüfen",
+      "no_device": "Zigbee2MQTT führt unter diesem Basis-Topic keinen unfr0zen-Nest"
+    },
+    "abort": {
+      "already_configured": "Dieser Nest ist bereits hinzugefügt",
+      "mqtt_not_ready": "MQTT ist in Home Assistant nicht eingerichtet",
+      "no_device": "Kein unfr0zen-Nest in dieser Integration",
+      "not_a_schedule": "Dieses Topic enthält keinen unterstützten Zeitplan und keine Designliste"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "name": "Heizplan"
+      },
+      "hot_water": {
+        "name": "Warmwasserplan"
+      }
+    },
+    "button": {
+      "wake_screen": {
+        "name": "Display aufwecken"
+      }
+    },
+    "select": {
+      "theme": {
+        "name": "Design des Startbildschirms"
+      }
+    },
+    "switch": {
+      "screen_always_on": {
+        "name": "Display immer eingeschaltet"
+      },
+      "screen_brightness_auto": {
+        "name": "Automatische Displayhelligkeit"
+      }
+    },
+    "number": {
+      "screen_brightness": {
+        "name": "Displayhelligkeit"
+      },
+      "screen_timeout": {
+        "name": "Zeit bis zum Ausschalten des Displays"
+      }
+    },
+    "lock": {
+      "temperature_lock": {
+        "name": "Temperatursperre"
+      }
+    },
+    "update": {
+      "theme": {
+        "name": "Design {theme}"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Zeitplan festlegen",
+      "description": "Ersetzt die genannten Tage im Heizplan des Nest, jeden Tag vollständig.",
+      "fields": {
+        "days": {
+          "name": "Tage",
+          "description": "Je Tag (mon bis sun) eine Liste von Sollwerten, jeder mit Uhrzeit (HH:MM) und Temperatur in °C. Nicht genannte Tage behalten ihre."
+        }
+      }
+    },
+    "set_hot_water_schedule": {
+      "name": "Warmwasserplan festlegen",
+      "description": "Ersetzt die genannten Tage im Warmwasserplan des Nest, jeden Tag vollständig.",
+      "fields": {
+        "days": {
+          "name": "Tage",
+          "description": "Je Tag (mon bis sun) eine Liste von Einschaltzeiträumen, jeder mit Ein- und Ausschaltzeit (HH:MM); liegt Aus vor Ein, läuft der Zeitraum über Mitternacht. Nicht genannte Tage behalten ihre."
+        }
+      }
+    },
+    "lock_temperature": {
+      "name": "Temperatur sperren",
+      "description": "Setzt PIN und Bereich der Sperre und sperrt dann das Nest: Sein Sollwert bleibt im Bereich, Änderungen am Gerät brauchen die PIN.",
+      "fields": {
+        "code": {
+          "name": "PIN",
+          "description": "Vier Ziffern: die zu setzende PIN. Ohne sie behält das Nest seine."
+        },
+        "low": {
+          "name": "Unten",
+          "description": "Untergrenze des Bereichs, °C. Allein hält das Nest diese eine Temperatur."
+        },
+        "high": {
+          "name": "Oben",
+          "description": "Obergrenze des Bereichs, °C, mindestens die Untergrenze."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "hot_water_calendar": {
+      "message": "{entity_id} ist ein Warmwasserkalender: unfr0zen.set_hot_water_schedule verwenden"
+    },
+    "heating_calendar": {
+      "message": "{entity_id} ist ein Heizkalender: unfr0zen.set_schedule verwenden"
+    },
+    "not_writable": {
+      "message": "Dieser Nest-Zeitplan ({mode}) kann nicht über Home Assistant geändert werden"
+    },
+    "mqtt_nothing": {
+      "message": "Kein Zeitplan über MQTT empfangen"
+    },
+    "mqtt_not_taken_schedule": {
+      "message": "Der Nest hat den Zeitplan nicht übernommen: siehe Log von nestlocal"
+    },
+    "mqtt_not_taken_hot_water": {
+      "message": "Der Nest hat den Warmwasserplan nicht übernommen: siehe Log von nestlocal"
+    },
+    "z2m_nothing": {
+      "message": "Zigbee2MQTT hat {key} nicht gesendet"
+    },
+    "z2m_not_taken_schedule": {
+      "message": "Der Nest hat den Zeitplan über Zigbee2MQTT nicht übernommen"
+    },
+    "z2m_not_taken_hot_water": {
+      "message": "Der Nest hat den Warmwasserplan über Zigbee2MQTT nicht übernommen"
+    },
+    "too_many_periods": {
+      "message": "Der Nest nimmt höchstens {max} Warmwasserzeiträume pro Tag an"
+    },
+    "periods_overlap": {
+      "message": "Warmwasserzeiträume überschneiden sich am {day} um {time}"
+    },
+    "period_times": {
+      "message": "{day}: Ein und Aus müssen HH:MM sein, nicht {entry}"
+    },
+    "period_empty": {
+      "message": "{day} {time}: ein Zeitraum endet nach seinem Beginn"
+    },
+    "no_period": {
+      "message": "Kein Warmwasserzeitraum {uid} im Zeitplan"
+    },
+    "period_whole_days": {
+      "message": "Ein Warmwasserzeitraum braucht Start- und Endzeiten, keine ganzen Tage"
+    },
+    "period_whole_minutes": {
+      "message": "Ein Warmwasserzeitraum beginnt und endet zu vollen Minuten"
+    },
+    "period_order": {
+      "message": "Ein Warmwasserzeitraum endet nach seinem Beginn, innerhalb eines Tages"
+    },
+    "matter_no_node": {
+      "message": "Matter hat keinen Knoten für Gerät {device}: {error}"
+    },
+    "changed_while_editing_schedule": {
+      "message": "Der Zeitplan des Nest hat sich während der Bearbeitung geändert: erneut versuchen"
+    },
+    "changed_while_editing_hot_water": {
+      "message": "Der Warmwasserplan des Nest hat sich während der Bearbeitung geändert: erneut versuchen"
+    },
+    "matter_not_taken_schedule": {
+      "message": "Der Nest hat den Zeitplan nicht übernommen"
+    },
+    "matter_not_taken_hot_water": {
+      "message": "Der Nest hat den Warmwasserplan nicht übernommen"
+    },
+    "matter_no_water_heater": {
+      "message": "Matter-Gerät {device} hat keinen Warmwasserbereiter"
+    },
+    "matter_no_endpoint": {
+      "message": "Der Matter-Server hat keinen Endpunkt {endpoint} des Nest: Gerät erneut abfragen"
+    },
+    "nestlocal_too_old": {
+      "message": "nestlocal ist zu alt für den Matter-Zeitplan: aktualisieren"
+    },
+    "nestlocal_too_old_mqtt": {
+      "message": "nestlocal zu alt für Zeitpläne über MQTT: bitte aktualisieren"
+    },
+    "matter_failed": {
+      "message": "Matter: {error}"
+    },
+    "begin_no_answer": {
+      "message": "Der Nest hat die Anfrage, das Schreiben des Zeitplans zu beginnen, nicht beantwortet"
+    },
+    "begin_refused": {
+      "message": "Der Nest hat den Beginn des Schreibens des Zeitplans abgelehnt: {status}"
+    },
+    "commit_no_answer": {
+      "message": "Der Nest hat die Anfrage, den Zeitplan zu übernehmen, nicht beantwortet"
+    },
+    "commit_refused": {
+      "message": "Der Nest hat die Übernahme des Zeitplans abgelehnt: {status}"
+    },
+    "temp_outside": {
+      "message": "{temp} °C liegt außerhalb von {min}-{max} °C"
+    },
+    "range_gap": {
+      "message": "{low}-{high} °C: der obere Wert muss mindestens {gap} °C über dem unteren liegen"
+    },
+    "days_object": {
+      "message": "days muss ein Objekt sein, z. B. {example}"
+    },
+    "unknown_day": {
+      "message": "Unbekannter Tag {day}: {days} verwenden"
+    },
+    "day_list": {
+      "message": "{day} muss eine Liste sein, z. B. {example}"
+    },
+    "not_a_number": {
+      "message": "{day} {time}: {field} {value} ist keine Zahl"
+    },
+    "bad_time": {
+      "message": "{day}: Uhrzeit {value} ist nicht HH:MM"
+    },
+    "two_setpoints": {
+      "message": "{day}: zwei Sollwerte um {time}"
+    },
+    "too_many_setpoints": {
+      "message": "Der Nest nimmt höchstens {max} Sollwerte pro Tag an"
+    },
+    "no_setpoint": {
+      "message": "Kein Sollwert {uid} im Zeitplan"
+    },
+    "setpoint_whole_day": {
+      "message": "Ein Sollwert braucht eine Startzeit, keinen ganzen Tag"
+    },
+    "setpoint_whole_minute": {
+      "message": "Ein Sollwert beginnt zu einer vollen Minute"
+    },
+    "title_range": {
+      "message": "Den Termin nach unterem und oberem Wert benennen, z. B. 19-24 °C"
+    },
+    "title_temp": {
+      "message": "Den Termin nach seiner Temperatur benennen, z. B. 20,5 °C"
+    },
+    "weekly_only": {
+      "message": "Der Zeitplan des Nest wiederholt sich jede Woche: den Termin wöchentlich wiederholen lassen, ohne Ende"
+    },
+    "unknown_repeat_day": {
+      "message": "Unbekannter Tag {day} in der Wiederholung des Termins"
+    },
+    "zha_no_cluster": {
+      "message": "ZHA hat keinen Cluster {cluster} für {ieee}: {error}"
+    },
+    "zha_get_refused": {
+      "message": "Der Nest hat Get Weekly Schedule abgelehnt: {response}"
+    },
+    "zha_set_refused": {
+      "message": "Der Nest hat Set Weekly Schedule abgelehnt: {status}"
+    },
+    "zha_hot_water_read": {
+      "message": "Der Nest hat sein Warmwasser für Tag {day} nicht gelesen: {response}"
+    },
+    "zha_hot_water_refused": {
+      "message": "Der Nest hat die Warmwasserzeiträume {periods} abgelehnt: {status}"
+    },
+    "zha_mixed_week": {
+      "message": "Der Zeitplan des Nest hat sich beim Lesen geändert: versuche es erneut"
+    },
+    "lock_unavailable": {
+      "message": "Die Temperatursperre des Nest ist nicht verfügbar"
+    },
+    "lock_pin_not_settable": {
+      "message": "Über Matter lässt sich keine PIN setzen: am Nest setzen, dann sperren"
+    },
+    "lock_pin_format": {
+      "message": "Eine PIN hat vier Ziffern"
+    },
+    "lock_range_value": {
+      "message": "{value} °C liegt außerhalb von {low}–{high} °C in Schritten von {step}"
+    },
+    "lock_range_order": {
+      "message": "Die Untergrenze ({low} °C) liegt über der Obergrenze ({high} °C)"
+    },
+    "lock_refused": {
+      "message": "Das Nest hat {setting} abgelehnt: {status}"
+    },
+    "lock_needs_pin": {
+      "message": "Das Nest hat das Sperren abgelehnt: Es braucht eine PIN, am Nest oder über MQTT oder Zigbee gesetzt"
+    },
+    "theme_download_failed": {
+      "message": "Das Design-Paket konnte nicht heruntergeladen werden."
+    },
+    "theme_download_http": {
+      "message": "Das Design-Paket konnte nicht heruntergeladen werden (HTTP {status})."
+    },
+    "theme_download_too_large": {
+      "message": "Das Design-Paket ist größer, als sein Katalogeintrag erlaubt."
+    },
+    "theme_download_timeout": {
+      "message": "Der Download des Designs hat zu lange gedauert."
+    },
+    "theme_package_invalid": {
+      "message": "Das signierte Manifest des Designs ist ungültig."
+    },
+    "theme_package_mismatch": {
+      "message": "Das heruntergeladene Design-Paket passt nicht zu seinem signierten Manifest."
+    },
+    "theme_cached_package_mismatch": {
+      "message": "Das gespeicherte Design-Paket passt nicht mehr zu seinem Manifest. Brich ab und installiere es erneut."
+    },
+    "theme_no_response": {
+      "message": "Keine Antwort vom Thermostat. Prüfe seine Verbindung und versuche es erneut."
+    },
+    "theme_offline": {
+      "message": "Das Thermostat ist offline."
+    },
+    "theme_busy": {
+      "message": "Es läuft bereits ein Design-Vorgang."
+    },
+    "theme_no_pending": {
+      "message": "Es gibt keine unterbrochene Installation."
+    },
+    "theme_retry_pending": {
+      "message": "Wiederhole den unterbrochenen Vorgang, um sein Ergebnis zu erhalten."
+    },
+    "theme_resolve_pending": {
+      "message": "Wiederhole oder breche zuerst den unterbrochenen Vorgang ab."
+    },
+    "theme_catalogue_unavailable": {
+      "message": "Der Design-Katalog ist nicht verfügbar."
+    },
+    "theme_not_in_catalogue": {
+      "message": "Dieses Design ist nicht mehr im Katalog. Aktualisiere und versuche es erneut."
+    },
+    "theme_local_conflict": {
+      "message": "Ein eigenes Design verwendet diesen Namen bereits auf dem Thermostat."
+    },
+    "theme_already_installed": {
+      "message": "Diese Version des Designs ist bereits installiert."
+    },
+    "theme_not_installed": {
+      "message": "Dieses Design ist nicht installiert."
+    },
+    "theme_stock_not_removable": {
+      "message": "Das Design Original kann nicht gelöscht werden."
+    },
+    "theme_remove_active": {
+      "message": "Wähle ein anderes Design, bevor du dieses löschst."
+    },
+    "theme_transfer_stalled": {
+      "message": "Das Thermostat nimmt das Design nicht mehr an. Wiederhole, um fortzufahren."
+    },
+    "theme_install_unconfirmed": {
+      "message": "Das Thermostat hat die Installation nicht bestätigt."
+    },
+    "theme_wrong_package": {
+      "message": "Das Thermostat hat ein anderes Paket installiert als das gesendete."
+    },
+    "theme_cancel_unconfirmed": {
+      "message": "Das Thermostat hat den Abbruch nicht bestätigt."
+    },
+    "theme_operation_unconfirmed": {
+      "message": "Das Thermostat hat den Vorgang nicht bestätigt."
+    },
+    "theme_reply_invalid": {
+      "message": "Die Antwort des Thermostats konnte nicht gelesen werden. Wiederhole den Vorgang."
+    },
+    "theme_select_required": {
+      "message": "Wähle eine unfr0zen-Auswahl für das Startbildschirm-Design."
+    },
+    "theme_unsupported": {
+      "message": "Die Firmware dieses Thermostats unterstützt keine Design-Installation."
+    },
+    "theme_matter_unavailable": {
+      "message": "Design-Installation über Matter ist nicht verfügbar. Aktualisiere die Firmware des Thermostats und prüfe seine Verbindung."
+    },
+    "theme_zigbee_unavailable": {
+      "message": "Design-Installation über Zigbee ist nicht verfügbar. Prüfe das Thermostat und seine Zigbee-Verbindung."
+    },
+    "theme_matter_refused": {
+      "message": "Das Thermostat hat die Design-Übertragung über Matter abgelehnt."
+    },
+    "theme_zigbee_refused": {
+      "message": "Das Thermostat hat die Design-Übertragung über Zigbee abgelehnt."
+    },
+    "theme_catalogue_stale": {
+      "message": "Der Katalog konnte nicht aktualisiert werden; der zuletzt empfangene wird angezeigt."
+    },
+    "theme_catalogue_missing": {
+      "message": "Der Design-Katalog konnte nicht geladen werden."
+    },
+    "theme_device_busy": {
+      "message": "Das Thermostat ist beschäftigt. Versuche es gleich noch einmal."
+    },
+    "theme_device_installing": {
+      "message": "Auf dem Thermostat läuft bereits eine andere Installation."
+    },
+    "theme_device_unavailable": {
+      "message": "Das Design-Installationsprogramm des Thermostats ist nicht verfügbar."
+    },
+    "theme_device_storage_full": {
+      "message": "Der Design-Speicher des Thermostats ist voll. Lösche zuerst ein Design, das du nicht verwendest."
+    },
+    "theme_device_no_space": {
+      "message": "Das Thermostat hat nicht genug freien Speicher für dieses Design."
+    },
+    "theme_device_cannot_draw": {
+      "message": "Das Thermostat konnte dieses Design nicht darstellen, daher wurde es nicht installiert."
+    },
+    "theme_device_bad_package": {
+      "message": "Das Thermostat hat das Design-Paket abgelehnt."
+    },
+    "theme_device_changed": {
+      "message": "Das Design hat sich inzwischen auf dem Thermostat geändert. Versuche es erneut."
+    },
+    "theme_device_activation_unconfirmed": {
+      "message": "Das Thermostat hat den Designwechsel nicht bestätigt."
+    },
+    "theme_device_protocol": {
+      "message": "Thermostat und Home Assistant haben die Übertragung aus den Augen verloren. Wiederhole sie."
+    },
+    "theme_device_error": {
+      "message": "Das Thermostat hat den Design-Vorgang abgelehnt."
+    }
+  }
+}

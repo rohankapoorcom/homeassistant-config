@@ -2,21 +2,25 @@ import asyncio
 import logging
 import time
 import uuid
+from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlencode, urljoin
 
 import voluptuous as vol
 from aiohttp import web
-from aiohttp.web_exceptions import HTTPUnauthorized, HTTPGone, HTTPNotFound
+from aiohttp.web_exceptions import HTTPForbidden, HTTPGone, HTTPNotFound
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components.binary_sensor import HomeAssistant  # fix tests
 from homeassistant.components.camera import async_get_stream_source, async_get_image
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID, CONF_URL, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import ServiceCall
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.network import get_url
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.template import Template
 
 from . import utils
@@ -56,14 +60,16 @@ HLS_SESSION = str(uuid.uuid4())
 
 
 async def async_setup(hass: HomeAssistant, config: dict):
-    # 1. Serve lovelace card
+    # 1. Serve lovelace card and embed page
     path = Path(__file__).parent / "www"
-    for name in ("video-rtc.js", "webrtc-camera.js", "digital-ptz.js"):
-        await utils.register_static_path(hass, "/webrtc/" + name, str(path / name))
+
+    content, version = await hass.async_add_executor_job(build_frontend, path)
+    register_content(
+        hass, "/webrtc/webrtc-camera.js", content, "application/javascript"
+    )
 
     # 2. Add card to resources
-    version = getattr(hass.data["integrations"][DOMAIN], "version", 0)
-    await utils.init_resource(hass, "/webrtc/webrtc-camera.js", str(version))
+    await utils.init_resource(hass, "/webrtc/webrtc-camera.js", version)
 
     # 3. Serve html page
     await utils.register_static_path(hass, "/webrtc/embed", str(path / "embed.html"))
@@ -110,8 +116,10 @@ async def async_setup(hass: HomeAssistant, config: dict):
             call.data.get("force", False),
         )
 
-    hass.services.async_register(DOMAIN, "create_link", create_link, CREATE_LINK_SCHEMA)
-    hass.services.async_register(DOMAIN, "dash_cast", dash_cast, DASH_CAST_SCHEMA)
+    async_register_admin_service(
+        hass, DOMAIN, "create_link", create_link, CREATE_LINK_SCHEMA
+    )
+    async_register_admin_service(hass, DOMAIN, "dash_cast", dash_cast, DASH_CAST_SCHEMA)
 
     return True
 
@@ -206,7 +214,9 @@ async def ws_poster(hass: HomeAssistant, params: dict) -> web.Response:
         # support entity_id as poster
         image_entity = _get_image_from_entity_id(hass, poster)
         image = await image_entity.async_image()
-        _LOGGER.debug(f"webrtc image_entity: {image_entity} - {len(image)}")
+        _LOGGER.debug(
+            f"webrtc image_entity: {image_entity} - {len(image) if image else 0}"
+        )
         return web.Response(body=image, content_type="image/jpeg")
 
     # support poster from go2rtc stream name
@@ -219,6 +229,46 @@ async def ws_poster(hass: HomeAssistant, params: dict) -> web.Response:
         return web.Response(body=body, content_type=r.content_type)
 
 
+def check_request_permissions(request: web.Request):
+    """Use HA authentication and authorize the requested source."""
+    user = request.get(KEY_HASS_USER)
+    if user is None or not user.is_active:
+        raise HTTPForbidden()
+
+    params = request.query
+    # Older HA versions canonicalize signed parameters into a dict.
+    # Reject duplicates to avoid ambiguous interpretation of signed values.
+    if len(params) != len(set(params)):
+        raise HTTPForbidden()
+
+    if user.is_admin:
+        return
+
+    # Arbitrary go2rtc sources and servers cannot be mapped to HA permissions.
+    if "url" in params or "server" in params:
+        raise HTTPForbidden()
+
+    if "poster" in params:
+        entity_id = params["poster"]
+        domains = ("camera.", "image.")
+    else:
+        entity_id = params.get("entity", "")
+        domains = ("camera.",)
+
+    if not entity_id.startswith(domains):
+        raise HTTPForbidden()
+
+    # Only literal, canonical entity IDs; never render user-provided templates.
+    try:
+        if cv.entity_id(entity_id) != entity_id:
+            raise HTTPForbidden()
+    except vol.Invalid:
+        raise HTTPForbidden() from None
+
+    if not user.permissions.check_entity(entity_id, POLICY_READ):
+        raise HTTPForbidden()
+
+
 class WebSocketView(HomeAssistantView):
     url = "/api/webrtc/ws"
     name = "api:webrtc:ws"
@@ -226,7 +276,7 @@ class WebSocketView(HomeAssistantView):
 
     async def get(self, request: web.Request):
         params = request.query
-        _LOGGER.debug(f"New client: {dict(params)}")
+        _LOGGER.debug("New client")
 
         if request.query.get("embed"):
             link_id = request.query.get("url")
@@ -245,17 +295,19 @@ class WebSocketView(HomeAssistantView):
 
             params = link
 
-        # fix for https://github.com/AlexxIT/WebRTC/pull/320
-        elif not utils.validate_signed_request(request):
-            # you shall not pass
-            raise HTTPUnauthorized()
+        else:
+            # Keep requires_auth=False for embed links and to avoid HA IP bans
+            # on expired signatures. HA middleware still authenticates requests.
+            check_request_permissions(request)
 
         hass = request.app["hass"]
 
         if "poster" in params:
             return await ws_poster(hass, params)
 
-        ws_server = web.WebSocketResponse(autoclose=False, autoping=False)
+        ws_server = web.WebSocketResponse(
+            autoclose=False, autoping=False, heartbeat=30, compress=False
+        )
         ws_server.set_cookie(HLS_COOKIE, HLS_SESSION)
         await ws_server.prepare(request)
 
@@ -278,13 +330,18 @@ class WebSocketView(HomeAssistantView):
                 },
             ) as ws_client:
                 # Proxy requests
-                await asyncio.wait(
-                    [
-                        asyncio.create_task(utils.websocket_forward(ws_server, ws_client)),
-                        asyncio.create_task(utils.websocket_forward(ws_client, ws_server)),
-                    ],
-                    return_when=asyncio.FIRST_COMPLETED,
-                )
+                tasks = [
+                    asyncio.create_task(utils.websocket_forward(ws_server, ws_client)),
+                    asyncio.create_task(utils.websocket_forward(ws_client, ws_server)),
+                ]
+                try:
+                    await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    # Ensure WebSocket proxy task cleanup
+                    for task in tasks:
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
 
         except Exception as e:
             await ws_server.send_json({"type": "error", "value": str(e)})
@@ -299,7 +356,7 @@ class HLSView(HomeAssistantView):
 
     async def get(self, request: web.Request, filename: str):
         if request.cookies.get(HLS_COOKIE) != HLS_SESSION:
-            raise HTTPUnauthorized()
+            raise HTTPForbidden()
 
         if filename not in ("playlist.m3u8", "init.mp4", "segment.m4s", "segment.ts"):
             raise HTTPNotFound()
@@ -315,3 +372,19 @@ class HLSView(HomeAssistantView):
 
             body = await r.read()
             return web.Response(body=body, content_type=r.content_type)
+
+
+def build_frontend(path: Path) -> tuple[bytes, str]:
+    content = b"\n".join(
+        (path / name).read_bytes()
+        for name in ("digital-ptz.js", "video-rtc.js", "webrtc-camera.js")
+    )
+    version = sha256(content).hexdigest()[:8]
+    return content, version
+
+
+def register_content(hass, url, body, content_type):
+    async def handler(request):
+        return web.Response(body=body, content_type=content_type)
+
+    hass.http.app.router.add_get(url, handler)

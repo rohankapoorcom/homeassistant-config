@@ -10,7 +10,7 @@ whose /option/muteonce/vs/0 field shape (`muteonce`) is identical on this
 family's dump.
 """
 
-from ..capabilities import airconditioner, common, ehs, ignored
+from ..capabilities import airconditioner, common, ehs, ehs_cycle, ehs_fsv, ignored
 from ._base import DeviceRegistry, _build
 
 REGISTRY = DeviceRegistry(
@@ -18,7 +18,8 @@ REGISTRY = DeviceRegistry(
     capabilities=_build(
         [
             *ignored.IGNORED,
-            *common.UNIVERSAL,
+            *[c for c in common.UNIVERSAL if c is not common.ENERGY_METER],
+            ehs.ENERGY_METER,
             airconditioner.MUTE_ONCE,
             ehs.ZONE_POWER,
             ehs.ZONE_MODE,
@@ -28,6 +29,11 @@ REGISTRY = DeviceRegistry(
             ehs.DHW,
             *ehs.DHW_CONSUMED,
             ehs.AWAY_MODE,
+            ehs.OUTDOOR_TEMPERATURE,
+            ehs.HEAT_GENERATED,
+            ehs.CONTROLLER_STATUS,
+            ehs_cycle.EHS_CYCLE,
+            ehs_fsv.EHS_FSV,
             *ehs.COVERAGE,
         ]
     ),

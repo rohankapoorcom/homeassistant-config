@@ -1,0 +1,460 @@
+{
+  "config": {
+    "flow_title": "{thermostat}",
+    "step": {
+      "user": {
+        "title": "Jak se Home Assistant připojí k termostatu Nest",
+        "menu_options": {
+          "nestlocal": "MQTT",
+          "zigbee2mqtt": "Zigbee2MQTT",
+          "zha": "ZHA",
+          "matter": "Matter"
+        }
+      },
+      "confirm": {
+        "description": "Přidat {thermostat} do unfr0zen?"
+      },
+      "nestlocal": {
+        "data": {
+          "base": "Téma"
+        },
+        "data_description": {
+          "base": "Prefix nestlocal a sériové číslo jednotky, např. nestlocal/02AA01AC123456AB"
+        }
+      },
+      "zigbee2mqtt": {
+        "data": {
+          "base": "Základní téma Zigbee2MQTT"
+        }
+      },
+      "zigbee2mqtt_device": {
+        "data": {
+          "friendly_name": "Termostat"
+        }
+      },
+      "zha": {
+        "data": {
+          "device_id": "Termostat"
+        }
+      },
+      "matter": {
+        "data": {
+          "device_id": "Termostat"
+        }
+      }
+    },
+    "error": {
+      "no_schedule": "Na tomto tématu není heating_times ani inventář motivů: zkontrolujte předponu a sériové číslo",
+      "no_device": "Zigbee2MQTT v tomto základním tématu neuvádí žádný Nest s unfr0zen"
+    },
+    "abort": {
+      "already_configured": "Tento Nest je již přidán",
+      "mqtt_not_ready": "MQTT není v Home Assistant nastaveno",
+      "no_device": "V této integraci není žádný Nest s unfr0zen",
+      "not_a_schedule": "Téma neobsahuje podporovaný plán ani inventář motivů"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "name": "Plán topení"
+      },
+      "hot_water": {
+        "name": "Plán teplé vody"
+      }
+    },
+    "button": {
+      "wake_screen": {
+        "name": "Probudit displej"
+      }
+    },
+    "select": {
+      "theme": {
+        "name": "Motiv domovské obrazovky"
+      }
+    },
+    "switch": {
+      "screen_always_on": {
+        "name": "Trvale zapnutý displej"
+      },
+      "screen_brightness_auto": {
+        "name": "Automatický jas displeje"
+      }
+    },
+    "number": {
+      "screen_brightness": {
+        "name": "Jas displeje"
+      },
+      "screen_timeout": {
+        "name": "Čas do zhasnutí displeje"
+      }
+    },
+    "lock": {
+      "temperature_lock": {
+        "name": "Zámek teploty"
+      }
+    },
+    "update": {
+      "theme": {
+        "name": "Motiv {theme}"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Nastavit plán",
+      "description": "Nahradí uvedené dny plánu topení termostatu Nest, každý den celý.",
+      "fields": {
+        "days": {
+          "name": "Dny",
+          "description": "Pro každý den (mon až sun) seznam žádaných hodnot, každá s časem (HH:MM) a teplotou v °C. Neuvedené dny si ponechají své."
+        }
+      }
+    },
+    "set_hot_water_schedule": {
+      "name": "Nastavit plán teplé vody",
+      "description": "Nahradí uvedené dny plánu teplé vody termostatu Nest, každý den celý.",
+      "fields": {
+        "days": {
+          "name": "Dny",
+          "description": "Pro každý den (mon až sun) seznam období zapnutí, každé s časem zapnutí a vypnutí (HH:MM); vypnutí před zapnutím pokračuje přes půlnoc. Neuvedené dny si ponechají své."
+        }
+      }
+    },
+    "lock_temperature": {
+      "name": "Zamknout teplotu",
+      "description": "Nastaví PIN a rozsah zámku a pak Nest zamkne: jeho nastavená teplota zůstane v rozsahu a změny na něm vyžadují PIN.",
+      "fields": {
+        "code": {
+          "name": "PIN",
+          "description": "Čtyři číslice: PIN, který se nastaví. Bez něj si Nest ponechá ten svůj."
+        },
+        "low": {
+          "name": "Minimum",
+          "description": "Spodní mez rozsahu, °C. Samotná drží Nest na této jedné teplotě."
+        },
+        "high": {
+          "name": "Maximum",
+          "description": "Horní mez rozsahu, °C, alespoň rovná spodní."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "hot_water_calendar": {
+      "message": "{entity_id} je kalendář teplé vody: použijte unfr0zen.set_hot_water_schedule"
+    },
+    "heating_calendar": {
+      "message": "{entity_id} je kalendář topení: použijte unfr0zen.set_schedule"
+    },
+    "not_writable": {
+      "message": "Tento plán Nest ({mode}) nelze z Home Assistant změnit"
+    },
+    "mqtt_nothing": {
+      "message": "Přes MQTT nebyl přijat žádný plán"
+    },
+    "mqtt_not_taken_schedule": {
+      "message": "Nest plán nepřijal: viz protokol nestlocal"
+    },
+    "mqtt_not_taken_hot_water": {
+      "message": "Nest plán teplé vody nepřijal: viz protokol nestlocal"
+    },
+    "z2m_nothing": {
+      "message": "Zigbee2MQTT neodeslalo {key}"
+    },
+    "z2m_not_taken_schedule": {
+      "message": "Nest plán přes Zigbee2MQTT nepřijal"
+    },
+    "z2m_not_taken_hot_water": {
+      "message": "Nest plán teplé vody přes Zigbee2MQTT nepřijal"
+    },
+    "too_many_periods": {
+      "message": "Nest přijme nejvýše {max} období teplé vody denně"
+    },
+    "periods_overlap": {
+      "message": "{day} v {time}: období teplé vody se překrývají"
+    },
+    "period_times": {
+      "message": "{day}: zapnutí a vypnutí musí být HH:MM, ne {entry}"
+    },
+    "period_empty": {
+      "message": "{day} {time}: období se vypne až po zapnutí"
+    },
+    "no_period": {
+      "message": "Období teplé vody {uid} v plánu není"
+    },
+    "period_whole_days": {
+      "message": "Období teplé vody potřebuje čas začátku a konce, ne celé dny"
+    },
+    "period_whole_minutes": {
+      "message": "Období teplé vody začíná a končí na celé minuty"
+    },
+    "period_order": {
+      "message": "Období teplé vody končí po svém začátku, v rámci jednoho dne"
+    },
+    "matter_no_node": {
+      "message": "Matter nemá uzel pro zařízení {device}: {error}"
+    },
+    "changed_while_editing_schedule": {
+      "message": "Plán termostatu Nest se během úprav změnil: zkuste to znovu"
+    },
+    "changed_while_editing_hot_water": {
+      "message": "Plán teplé vody termostatu Nest se během úprav změnil: zkuste to znovu"
+    },
+    "matter_not_taken_schedule": {
+      "message": "Nest plán nepřijal"
+    },
+    "matter_not_taken_hot_water": {
+      "message": "Nest plán teplé vody nepřijal"
+    },
+    "matter_no_water_heater": {
+      "message": "Zařízení Matter {device} nemá ohřívač vody"
+    },
+    "matter_no_endpoint": {
+      "message": "Server Matter nemá koncový bod {endpoint} termostatu Nest: proveďte znovu interview zařízení"
+    },
+    "nestlocal_too_old": {
+      "message": "nestlocal je pro plán Matter příliš starý: aktualizujte ho"
+    },
+    "nestlocal_too_old_mqtt": {
+      "message": "nestlocal je pro rozvrhy přes MQTT příliš starý: aktualizujte jej"
+    },
+    "matter_failed": {
+      "message": "Matter: {error}"
+    },
+    "begin_no_answer": {
+      "message": "Nest neodpověděl na požadavek na zahájení zápisu plánu"
+    },
+    "begin_refused": {
+      "message": "Nest odmítl zahájit zápis plánu: {status}"
+    },
+    "commit_no_answer": {
+      "message": "Nest neodpověděl na požadavek na potvrzení plánu"
+    },
+    "commit_refused": {
+      "message": "Nest odmítl potvrdit plán: {status}"
+    },
+    "temp_outside": {
+      "message": "{temp} °C je mimo rozsah {min}-{max} °C"
+    },
+    "range_gap": {
+      "message": "{low}-{high} °C: horní hodnota musí být alespoň o {gap} °C vyšší než dolní"
+    },
+    "days_object": {
+      "message": "days musí být objekt, např. {example}"
+    },
+    "unknown_day": {
+      "message": "Neznámý den {day}: použijte {days}"
+    },
+    "day_list": {
+      "message": "{day} musí být seznam, např. {example}"
+    },
+    "not_a_number": {
+      "message": "{day} {time}: {field} {value} není číslo"
+    },
+    "bad_time": {
+      "message": "{day}: čas {value} není ve formátu HH:MM"
+    },
+    "two_setpoints": {
+      "message": "{day}: dvě žádané hodnoty v {time}"
+    },
+    "too_many_setpoints": {
+      "message": "Nest přijme nejvýše {max} žádaných hodnot denně"
+    },
+    "no_setpoint": {
+      "message": "Žádaná hodnota {uid} v plánu není"
+    },
+    "setpoint_whole_day": {
+      "message": "Žádaná hodnota potřebuje čas začátku, ne celý den"
+    },
+    "setpoint_whole_minute": {
+      "message": "Žádaná hodnota začíná na celou minutu"
+    },
+    "title_range": {
+      "message": "Pojmenujte událost podle její dolní a horní hodnoty, např. 19-24 °C"
+    },
+    "title_temp": {
+      "message": "Pojmenujte událost podle její teploty, např. 20.5 °C"
+    },
+    "weekly_only": {
+      "message": "Plán termostatu Nest se opakuje každý týden: nastavte opakování události každý týden, bez konce"
+    },
+    "unknown_repeat_day": {
+      "message": "Neznámý den {day} v opakování události"
+    },
+    "zha_no_cluster": {
+      "message": "ZHA nemá cluster {cluster} pro {ieee}: {error}"
+    },
+    "zha_get_refused": {
+      "message": "Nest odmítl Get Weekly Schedule: {response}"
+    },
+    "zha_set_refused": {
+      "message": "Nest odmítl Set Weekly Schedule: {status}"
+    },
+    "zha_hot_water_read": {
+      "message": "Nest nenačetl teplou vodu pro den {day}: {response}"
+    },
+    "zha_hot_water_refused": {
+      "message": "Nest odmítl období teplé vody {periods}: {status}"
+    },
+    "zha_mixed_week": {
+      "message": "Rozvrh Nestu se během čtení změnil: zkuste to znovu"
+    },
+    "lock_unavailable": {
+      "message": "Zámek teploty Nestu není k dispozici"
+    },
+    "lock_pin_not_settable": {
+      "message": "Přes Matter nelze nastavit PIN: nastavte ho na Nestu a pak zamkněte"
+    },
+    "lock_pin_format": {
+      "message": "PIN má čtyři číslice"
+    },
+    "lock_range_value": {
+      "message": "{value} °C je mimo {low}–{high} °C v krocích po {step}"
+    },
+    "lock_range_order": {
+      "message": "Spodní mez ({low} °C) je nad horní ({high} °C)"
+    },
+    "lock_refused": {
+      "message": "Nest odmítl {setting}: {status}"
+    },
+    "lock_needs_pin": {
+      "message": "Nest odmítl zamknout: potřebuje PIN nastavený na Nestu nebo přes MQTT či Zigbee"
+    },
+    "theme_download_failed": {
+      "message": "Balíček motivu se nepodařilo stáhnout."
+    },
+    "theme_download_http": {
+      "message": "Balíček motivu se nepodařilo stáhnout (HTTP {status})."
+    },
+    "theme_download_too_large": {
+      "message": "Balíček motivu je větší, než povoluje jeho záznam v katalogu."
+    },
+    "theme_download_timeout": {
+      "message": "Stahování motivu vypršelo."
+    },
+    "theme_package_invalid": {
+      "message": "Podepsaný manifest motivu je neplatný."
+    },
+    "theme_package_mismatch": {
+      "message": "Stažený balíček motivu neodpovídá svému podepsanému manifestu."
+    },
+    "theme_cached_package_mismatch": {
+      "message": "Uložený balíček motivu už neodpovídá svému manifestu. Zrušte instalaci a nainstalujte ho znovu."
+    },
+    "theme_no_response": {
+      "message": "Termostat neodpovídá. Zkontrolujte jeho připojení a zkuste to znovu."
+    },
+    "theme_offline": {
+      "message": "Termostat je offline."
+    },
+    "theme_busy": {
+      "message": "Už probíhá operace s motivy."
+    },
+    "theme_no_pending": {
+      "message": "Žádná instalace nebyla přerušena."
+    },
+    "theme_retry_pending": {
+      "message": "Zopakujte přerušenou operaci a zjistěte její výsledek."
+    },
+    "theme_resolve_pending": {
+      "message": "Nejprve zopakujte nebo zrušte přerušenou operaci."
+    },
+    "theme_catalogue_unavailable": {
+      "message": "Katalog motivů není dostupný."
+    },
+    "theme_not_in_catalogue": {
+      "message": "Tento motiv už v katalogu není. Obnovte katalog a zkuste to znovu."
+    },
+    "theme_local_conflict": {
+      "message": "Váš vlastní motiv už na termostatu používá tento název."
+    },
+    "theme_already_installed": {
+      "message": "Tato verze motivu je už nainstalovaná."
+    },
+    "theme_not_installed": {
+      "message": "Tento motiv není nainstalovaný."
+    },
+    "theme_stock_not_removable": {
+      "message": "Motiv Původní nelze smazat."
+    },
+    "theme_remove_active": {
+      "message": "Před smazáním tohoto motivu vyberte jiný."
+    },
+    "theme_transfer_stalled": {
+      "message": "Termostat přestal motiv přijímat. Pokračujte opakováním."
+    },
+    "theme_install_unconfirmed": {
+      "message": "Termostat instalaci nepotvrdil."
+    },
+    "theme_wrong_package": {
+      "message": "Termostat nainstaloval jiný balíček, než který byl odeslán."
+    },
+    "theme_cancel_unconfirmed": {
+      "message": "Termostat zrušení nepotvrdil."
+    },
+    "theme_operation_unconfirmed": {
+      "message": "Termostat operaci nepotvrdil."
+    },
+    "theme_reply_invalid": {
+      "message": "Odpověď termostatu nelze přečíst. Zopakujte operaci."
+    },
+    "theme_select_required": {
+      "message": "Vyberte výběr motivu domovské obrazovky unfr0zen."
+    },
+    "theme_unsupported": {
+      "message": "Firmware tohoto termostatu nepodporuje instalaci motivů."
+    },
+    "theme_matter_unavailable": {
+      "message": "Instalace motivů přes Matter není dostupná. Aktualizujte firmware termostatu a zkontrolujte jeho připojení."
+    },
+    "theme_zigbee_unavailable": {
+      "message": "Instalace motivů přes Zigbee není dostupná. Zkontrolujte termostat a jeho připojení Zigbee."
+    },
+    "theme_matter_refused": {
+      "message": "Termostat odmítl přenos motivu přes Matter."
+    },
+    "theme_zigbee_refused": {
+      "message": "Termostat odmítl přenos motivu přes Zigbee."
+    },
+    "theme_catalogue_stale": {
+      "message": "Katalog se nepodařilo obnovit; zobrazuje se naposledy přijatý."
+    },
+    "theme_catalogue_missing": {
+      "message": "Katalog motivů se nepodařilo načíst."
+    },
+    "theme_device_busy": {
+      "message": "Termostat je zaneprázdněný. Zkuste to za chvíli znovu."
+    },
+    "theme_device_installing": {
+      "message": "Na termostatu probíhá jiná instalace."
+    },
+    "theme_device_unavailable": {
+      "message": "Instalátor motivů v termostatu není dostupný."
+    },
+    "theme_device_storage_full": {
+      "message": "Úložiště motivů v termostatu je plné. Nejprve smažte motiv, který nepoužíváte."
+    },
+    "theme_device_no_space": {
+      "message": "Termostat nemá pro tento motiv dost volného místa."
+    },
+    "theme_device_cannot_draw": {
+      "message": "Termostat tento motiv nedokázal vykreslit, proto nebyl nainstalován."
+    },
+    "theme_device_bad_package": {
+      "message": "Termostat odmítl balíček motivu."
+    },
+    "theme_device_changed": {
+      "message": "Motiv se na termostatu mezitím změnil. Zkuste to znovu."
+    },
+    "theme_device_activation_unconfirmed": {
+      "message": "Termostat nepotvrdil změnu motivu."
+    },
+    "theme_device_protocol": {
+      "message": "Termostat a Home Assistant ztratily přehled o přenosu. Zopakujte ho."
+    },
+    "theme_device_error": {
+      "message": "Termostat odmítl operaci s motivem."
+    }
+  }
+}

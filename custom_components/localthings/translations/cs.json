@@ -58,6 +58,18 @@
       "door_open": {
         "name": "Dvířka"
       },
+      "door_1_open": {
+        "name": "Dvířka 1"
+      },
+      "door_2_open": {
+        "name": "Dvířka 2"
+      },
+      "door_3_open": {
+        "name": "Dvířka 3"
+      },
+      "door_4_open": {
+        "name": "Dvířka 4"
+      },
       "filter_blockage": {
         "name": "Ucpání filtru"
       },
@@ -78,9 +90,6 @@
       },
       "paired_hood_power": {
         "name": "Napájení spárovaného odsavače"
-      },
-      "periodic_air_sensing": {
-        "name": "Pravidelné měření kvality vzduchu"
       },
       "pouring": {
         "name": "Nalévání"
@@ -151,8 +160,71 @@
       "divider": {
         "name": "Přepážka"
       },
+      "reservoir_open": {
+        "name": "Nádržka"
+      },
       "wrinkle_prevent_active": {
         "name": "Ochrana proti pomačkání aktivní"
+      },
+      "cooktop_sync_control": {
+        "name": "Synchronizované ovládání"
+      },
+      "cooktop_paused": {
+        "name": "Pozastaveno"
+      },
+      "booster_heater": {
+        "name": "Pomocné topné těleso"
+      },
+      "bluetooth_pairing": {
+        "name": "Párování Bluetooth"
+      },
+      "rear_speakers": {
+        "name": "Připojení zadních reproduktorů"
+      },
+      "woofer_connection": {
+        "name": "Připojení wooferu"
+      },
+      "bluetooth_speaker": {
+        "name": "Reproduktor Bluetooth"
+      },
+      "ip_control": {
+        "name": "Ovládání přes IP"
+      },
+      "lamp": {
+        "name": "Lampa"
+      },
+      "energy_saving": {
+        "name": "Úspora energie"
+      },
+      "mop_attached": {
+        "name": "Mop nasazen"
+      },
+      "dust_bag_full": {
+        "name": "Sáček na prach ve stanici plný"
+      },
+      "dock_filter": {
+        "name": "Filtr stanice"
+      },
+      "motor_filter": {
+        "name": "Filtr motoru"
+      },
+      "do_not_disturb": {
+        "name": "Nerušit"
+      },
+      "clean_water_tank": {
+        "name": "Nádrž na čistou vodu"
+      },
+      "dirty_water_tank": {
+        "name": "Nádrž na špinavou vodu"
+      },
+      "station_water_leak": {
+        "name": "Únik vody ze stanice"
+      },
+      "uv_sterilization": {
+        "name": "UV sterilizace"
+      },
+      "energy_saving_active": {
+        "name": "Úspora energie aktivní"
       }
     },
     "button": {
@@ -203,6 +275,21 @@
       },
       "start_cooking": {
         "name": "Spustit vaření"
+      },
+      "pair_bluetooth": {
+        "name": "Spárovat Bluetooth"
+      },
+      "ambient_mode": {
+        "name": "Režim Ambient"
+      },
+      "screen_off": {
+        "name": "Vypnout obrazovku"
+      },
+      "empty_dust_bin": {
+        "name": "Vyprázdnit nádobu na prach"
+      },
+      "find_robot": {
+        "name": "Najít robota"
       }
     },
     "climate": {
@@ -245,6 +332,7 @@
         "state_attributes": {
           "preset_mode": {
             "state": {
+              "auto": "Automaticky",
               "smart": "Chytrý",
               "max": "Max",
               "mid": "Střední",
@@ -258,6 +346,15 @@
     "light": {
       "lamp": {
         "name": "Lampa"
+      },
+      "ambient_light": {
+        "name": "Ambientní osvětlení"
+      },
+      "paired_hood_light": {
+        "name": "Světlo spárovaného odsavače"
+      },
+      "drum_light": {
+        "name": "Osvětlení bubnu"
       }
     },
     "number": {
@@ -270,6 +367,12 @@
       "dispense_capacity": {
         "name": "Dávkované množství"
       },
+      "freezer_setpoint": {
+        "name": "Mrazák – požadovaná teplota"
+      },
+      "fridge_setpoint": {
+        "name": "Chladnička – požadovaná teplota"
+      },
       "good_sleep": {
         "name": "Klidný spánek"
       },
@@ -278,6 +381,12 @@
       },
       "oven_setpoint": {
         "name": "Požadovaná teplota"
+      },
+      "food_probe_target": {
+        "name": "Cílová teplota sondy"
+      },
+      "paired_hood_shutoff_timer": {
+        "name": "Časovač vypnutí spárovaného odsavače"
       },
       "sensing_interval": {
         "name": "Interval AI Purify"
@@ -288,6 +397,9 @@
       "sound_volume": {
         "name": "Hlasitost zvuku"
       },
+      "speaker_volume": {
+        "name": "Hlasitost reproduktoru"
+      },
       "target_humidity": {
         "name": "Požadovaná vlhkost"
       },
@@ -296,9 +408,91 @@
       },
       "zone_target_temperature": {
         "name": "Požadovaná teplota zóny"
+      },
+      "audio_sync": {
+        "name": "Synchronizace zvuku"
+      },
+      "bass": {
+        "name": "Basy"
+      },
+      "channel_level_center": {
+        "name": "Úroveň středu"
+      },
+      "channel_level_front_top": {
+        "name": "Úroveň předních horních"
+      },
+      "channel_level_rear": {
+        "name": "Úroveň zadních"
+      },
+      "channel_level_rear_side": {
+        "name": "Úroveň zadních bočních"
+      },
+      "channel_level_rear_top": {
+        "name": "Úroveň zadních horních"
+      },
+      "channel_level_side": {
+        "name": "Úroveň bočních"
+      },
+      "channel_level_wide": {
+        "name": "Úroveň širokých"
+      },
+      "eq_band_1": {
+        "name": "EQ 150 Hz"
+      },
+      "eq_band_2": {
+        "name": "EQ 300 Hz"
+      },
+      "eq_band_3": {
+        "name": "EQ 600 Hz"
+      },
+      "eq_band_4": {
+        "name": "EQ 1.2 kHz"
+      },
+      "eq_band_5": {
+        "name": "EQ 2.5 kHz"
+      },
+      "eq_band_6": {
+        "name": "EQ 5 kHz"
+      },
+      "eq_band_7": {
+        "name": "EQ 10 kHz"
+      },
+      "treble": {
+        "name": "Výšky"
+      },
+      "woofer_level": {
+        "name": "Úroveň wooferu"
       }
     },
     "select": {
+      "north_flap": {
+        "name": "Lamela sever",
+        "state": {
+          "stop": "Pevná",
+          "vertical": "Kývání"
+        }
+      },
+      "east_flap": {
+        "name": "Lamela východ",
+        "state": {
+          "stop": "Pevná",
+          "vertical": "Kývání"
+        }
+      },
+      "south_flap": {
+        "name": "Lamela jih",
+        "state": {
+          "stop": "Pevná",
+          "vertical": "Kývání"
+        }
+      },
+      "west_flap": {
+        "name": "Lamela západ",
+        "state": {
+          "stop": "Pevná",
+          "vertical": "Kývání"
+        }
+      },
       "welcome_lighting_proximity": {
         "name": "Citlivost uvítacího osvětlení",
         "state": {
@@ -413,6 +607,32 @@
           "87": "Pouze máchání"
         }
       },
+      "dishwasher_cycle_dw8700b": {
+        "name": "Cyklus",
+        "state": {
+          "80": "Jemné",
+          "83": "Normální",
+          "84": "Intenzivní",
+          "86": "Express 60",
+          "90": "Samočištění",
+          "0e": "AI mytí",
+          "07": "Předoplach",
+          "8d": "Hrnce a pánve",
+          "8e": "Plast",
+          "8f": "Dětské potřeby",
+          "82": "Automatický",
+          "8a": "Eco",
+          "a7": "Intenzivní",
+          "a8": "Expresní",
+          "8c": "Extra tichý",
+          "88": "Samočištění",
+          "85": "Jemné",
+          "0c": "Express",
+          "0d": "Samočištění",
+          "87": "Pouze máchání",
+          "01": "Předmytí"
+        }
+      },
       "dispense_type": {
         "name": "Typ dávkování"
       },
@@ -451,7 +671,16 @@
           "7f": "Časové sušení",
           "98": "Rychlé sušení 35",
           "eb": "Jemné prádlo",
-          "b6": "Syntetika"
+          "b6": "Syntetika",
+          "94": "Ručníky",
+          "a1": "Proti pomačkání",
+          "ad": "Košile/halenky",
+          "ae": "Spodní prádlo",
+          "af": "Svetry",
+          "b0": "Doplňky",
+          "92": "Provětrání",
+          "b4": "Outdoor péče",
+          "95": "Časové sušení"
         }
       },
       "dryer_cycle_table_03": {
@@ -474,6 +703,7 @@
           "1a": "Vlna",
           "1b": "Ložní prádlo",
           "1c": "Košile",
+          "43": "Košile",
           "1d": "Ručníky",
           "1e": "Outdoor",
           "1f": "Smíšená náplň",
@@ -510,7 +740,10 @@
           "35": "Proti pomačkání",
           "36": "Provětrání",
           "3e": "Malá náplň",
-          "2e": "Eco normální"
+          "2e": "Eco normální",
+          "42": "Osvěžení",
+          "44": "Rychlé sušení",
+          "47": "Sušení pro domácí mazlíčky"
         }
       },
       "dryer_dry_level": {
@@ -522,6 +755,17 @@
           "normal": "Normální",
           "more": "Více",
           "very": "Velmi"
+        }
+      },
+      "drying_temperature": {
+        "name": "Teplota",
+        "state": {
+          "none": "Bez ohřevu",
+          "extra_low": "Extra nízká",
+          "low": "Nízká",
+          "medium_low": "Středně nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
         }
       },
       "favorite_capacity": {
@@ -562,7 +806,15 @@
           "cv_fdr_soft_freezer": "Mírný mrazák",
           "fconvert_freezer": "Mražení",
           "fconvert_fridge": "Chlazení",
-          "fconvert_off": "Vypnuto"
+          "fconvert_off": "Vypnuto",
+          "cv_ttype_freezer": "Mrazák",
+          "cv_ttype_soft_freezer": "Mírný mrazák",
+          "cv_ttype_chill": "Vychlazení",
+          "cv_ttype_cool": "Chlazení",
+          "cv_ttype_ferment": "Kvašení",
+          "cv_ttype_kimchi_warm": "Kimči, slabé",
+          "cv_ttype_kimchi_normal": "Kimči",
+          "cv_ttype_kimchi_cold": "Kimči, silné"
         }
       },
       "heated_dry": {
@@ -644,7 +896,21 @@
           "steam_roast": "Pečení masa s párou",
           "upper_steam_bake": "Pečení s párou (horní)",
           "descale": "Odvápnění",
-          "drain": "Vypuštění vody"
+          "drain": "Vypuštění vody",
+          "healthycook1": "Zdravé vaření 1",
+          "healthycook2": "Zdravé vaření 2",
+          "healthycook3": "Zdravé vaření 3",
+          "healthycook4": "Zdravé vaření 4",
+          "healthycook5": "Zdravé vaření 5",
+          "healthycook6": "Zdravé vaření 6",
+          "upper_healthycook1": "Zdravé vaření 1 (horní)",
+          "upper_healthycook2": "Zdravé vaření 2 (horní)",
+          "upper_healthycook3": "Zdravé vaření 3 (horní)",
+          "upper_healthycook4": "Zdravé vaření 4 (horní)",
+          "lower_healthycook1": "Zdravé vaření 1 (dolní)",
+          "lower_healthycook2": "Zdravé vaření 2 (dolní)",
+          "lower_healthycook3": "Zdravé vaření 3 (dolní)",
+          "lower_healthycook4": "Zdravé vaření 4 (dolní)"
         }
       },
       "operating_mode": {
@@ -775,6 +1041,9 @@
           "mute": "Ztlumeno"
         }
       },
+      "sound_tone": {
+        "name": "Zvukový tón"
+      },
       "energy_saving_mode": {
         "name": "Režim úspory energie"
       },
@@ -821,6 +1090,30 @@
         "name": "Cyklus",
         "state": {
           "01": "Normální",
+          "11": "Vlna",
+          "19": "Máchání + odstřeďování",
+          "1b": "Vyvářka",
+          "1e": "Dětské",
+          "1f": "Denní praní",
+          "2c": "Syntetika",
+          "2f": "Bavlna",
+          "30": "Džíny",
+          "31": "Tmavé prádlo",
+          "33": "Eco čištění bubnu",
+          "34": "Super Eco",
+          "35": "Outdoor péče",
+          "37": "Dětské potřeby",
+          "3a": "Ložní prádlo",
+          "3b": "Pouze odstřeďování",
+          "3e": "Optimální praní",
+          "3f": "Žehlení eko bavlna",
+          "41": "Zahradničení",
+          "42": "Sportovní oblečení",
+          "43": "Dezinfekce",
+          "47": "Super rychlé",
+          "48": "Jemné prádlo",
+          "50": "Sušení bavlny",
+          "51": "Sušení syntetiky",
           "55": "Bílé prádlo",
           "57": "Samočištění+",
           "5b": "Bavlna",
@@ -846,7 +1139,23 @@
           "75": "Jemné prádlo",
           "77": "Nežehlivé prádlo",
           "78": "Rychlé praní",
+          "91": "Samočištění",
+          "94": "Ručníky",
+          "9c": "Intenzivní",
+          "9d": "Máchání + odstřeďování",
+          "9e": "Nežehlivé prádlo",
+          "9f": "Rychlé praní",
+          "a2": "Jemné prádlo",
+          "a3": "Sportovní oblečení",
+          "a5": "Ložní prádlo",
+          "a9": "Dezinfekce",
+          "aa": "Bílé prádlo",
+          "ab": "Eco studená",
+          "b1": "Samočištění+",
           "ba": "Vypuštění/odstřeďování",
+          "bd": "Automatické optimální praní",
+          "c7": "Eco čištění bubnu",
+          "ca": "Sušení vzduchem",
           "d0": "Bavlna",
           "d1": "Eko bavlna",
           "d2": "Syntetika",
@@ -859,7 +1168,9 @@
           "da": "Super Eco",
           "db": "Super rychlé",
           "dc": "15min rychlé praní",
-          "e4": "Antialergenní"
+          "e3": "Denní praní",
+          "e4": "Antialergenní",
+          "e7": "Rychlé praní+sušení"
         }
       },
       "washer_cycle_table_02": {
@@ -972,7 +1283,14 @@
           "5f": "Pouze odstřeďování",
           "63": "Výkonná pára",
           "67": "Parní antialergenní",
-          "68": "Parní objemné prádlo"
+          "68": "Parní objemné prádlo",
+          "a1": "Normální",
+          "a7": "Péče o výrobek",
+          "a9": "Tide Pod studená",
+          "ad": "AI OptiWash+sušení",
+          "59": "Nežehlivé prádlo",
+          "a8": "Časové sušení",
+          "aa": "Provětrání"
         }
       },
       "washer_dry_level": {
@@ -985,7 +1303,12 @@
           "180": "3 h",
           "240": "4 h",
           "none": "Vypnuto",
-          "cupboard": "Do skříně"
+          "cupboard": "Do skříně",
+          "damp": "Vlhké",
+          "less": "Méně",
+          "normal": "Normální",
+          "more": "Více",
+          "very": "Velmi"
         }
       },
       "zone_mode": {
@@ -1035,6 +1358,13 @@
           "smart": "Chytrý",
           "high": "Vysoký",
           "low": "Nízký"
+        }
+      },
+      "always_on_display_mode": {
+        "name": "Režim stále zapnutého displeje",
+        "state": {
+          "always": "Vždy",
+          "scheduled": "Podle plánu"
         }
       },
       "ventilation_mode": {
@@ -1117,6 +1447,132 @@
           "low": "Nízká",
           "high": "Vysoká"
         }
+      },
+      "ambient_light_color": {
+        "name": "Barva ambientního osvětlení",
+        "state": {
+          "natural": "Přirozená",
+          "cool": "Studená",
+          "warm": "Teplá"
+        }
+      },
+      "audio_prompt_language": {
+        "name": "Jazyk zvukové zpětné vazby",
+        "state": {
+          "eng": "angličtina",
+          "deu": "němčina",
+          "fra": "francouzština",
+          "kor": "korejština",
+          "spa": "španělština",
+          "eng_uk": "angličtina (UK)",
+          "ita": "italština"
+        }
+      },
+      "tv_remote": {
+        "name": "Dálkový ovladač TV",
+        "state": {
+          "tv_remote_all": "Všechny ovladače",
+          "tv_remote_off": "Vypnuto",
+          "tv_remote_samsung": "Pouze ovladače Samsung"
+        }
+      },
+      "equalizer": {
+        "name": "Ekvalizér",
+        "state": {
+          "none": "Vypnuto",
+          "pop": "Pop",
+          "jazz": "Jazz",
+          "classic": "Klasika",
+          "custom": "Vlastní"
+        }
+      },
+      "dryer_temperature": {
+        "name": "Teplota",
+        "state": {
+          "none": "Žádná",
+          "extra_low": "Extra nízké",
+          "low": "Nízká",
+          "medium_low": "Střední / Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "cleaning_mode": {
+        "name": "Režim úklidu",
+        "state": {
+          "auto": "Automatický",
+          "part": "Bodový",
+          "repeat": "Opakovat",
+          "manual": "Ruční",
+          "stop": "Stop",
+          "map": "Mapa",
+          "spot": "Bodový",
+          "area": "Místnost",
+          "object": "Objekt"
+        }
+      },
+      "robot_sound": {
+        "name": "Zvuk",
+        "state": {
+          "soundeffect": "Zvukové efekty",
+          "mute": "Ztlumeno",
+          "voice": "Hlas",
+          "voicefeed": "Hlas"
+        }
+      },
+      "smart_ventilate_mode": {
+        "name": "Režim chytrého větrání",
+        "state": {
+          "sensing": "Pouze detekce",
+          "alarm": "Dostávat oznámení",
+          "airpurify": "Tiché větrání"
+        }
+      },
+      "picture_mode": {
+        "name": "Režim obrazu"
+      },
+      "rear_speaker_position": {
+        "name": "Umístění zadních reproduktorů",
+        "state": {
+          "front": "Vpředu",
+          "rear": "Vzadu"
+        }
+      },
+      "open_app": {
+        "name": "Otevřít aplikaci"
+      },
+      "cleaning_method": {
+        "name": "Způsob úklidu",
+        "state": {
+          "vacuum": "Vysávání",
+          "mop": "Mopování",
+          "atonce": "Vysávání a mopování",
+          "mopaftervacuum": "Mopování po vysávání"
+        }
+      },
+      "water_level": {
+        "name": "Množství vody",
+        "state": {
+          "veryhigh": "Velmi vysoké",
+          "high": "Vysoké",
+          "med": "Střední",
+          "low": "Nízké",
+          "verylow": "Velmi nízké"
+        }
+      },
+      "cleaning_option": {
+        "name": "Možnost úklidu",
+        "state": {
+          "daily": "Denní",
+          "intensive": "Intenzivní",
+          "light": "Lehký"
+        }
+      },
+      "vertical_angle": {
+        "name": "Svislý úhel lamel"
+      },
+      "horizontal_angle": {
+        "name": "Vodorovný úhel lamel"
       }
     },
     "sensor": {
@@ -1156,9 +1612,6 @@
       "auto_ventilation_action": {
         "name": "Akce automatického větrání"
       },
-      "automatic_ventilation_state": {
-        "name": "Stav automatického větrání"
-      },
       "battery": {
         "name": "Baterie"
       },
@@ -1182,6 +1635,20 @@
         "state": {
           "observe": "Push (observe)",
           "poll": "Dotazování"
+        }
+      },
+      "last_response": {
+        "name": "Poslední odpověď"
+      },
+      "filter_activity": {
+        "name": "Činnost filtru",
+        "state": {
+          "none": "Nečinný",
+          "filtering": "Filtrace",
+          "bypassing": "Obtok",
+          "waiting": "Čekání",
+          "stopping": "Zastavování",
+          "sensing": "Snímání"
         }
       },
       "cooktop_running_state": {
@@ -1296,6 +1763,12 @@
       "drum_clean_last_cleaned": {
         "name": "Poslední čištění bubnu"
       },
+      "combo_dry_clean_cycles_remaining": {
+        "name": "Čištění bubnu (sušení) za"
+      },
+      "combo_dry_clean_last_cleaned": {
+        "name": "Poslední čištění bubnu (sušení)"
+      },
       "quick_wash": {
         "name": "Rychlé praní",
         "state": {
@@ -1408,13 +1881,35 @@
         "name": "Doba provozu"
       },
       "oven_state": {
-        "name": "Stav trouby"
+        "name": "Stav trouby",
+        "state": {
+          "ready": "Připraveno",
+          "preheat": "Předehřev",
+          "cooking": "Vaření",
+          "finish": "Dokončeno"
+        }
       },
       "cavity_state": {
-        "name": "Stav trouby"
+        "name": "Stav trouby",
+        "state": {
+          "ready": "Připraveno",
+          "preheat": "Předehřev",
+          "cooking": "Vaření",
+          "finish": "Dokončeno"
+        }
       },
       "power_level": {
         "name": "Úroveň výkonu"
+      },
+      "paired_hood_fan_setting": {
+        "name": "Nastavení ventilátoru spárovaného odsavače",
+        "state": {
+          "off": "Vypnuto",
+          "low": "Nízké",
+          "medium": "Střední",
+          "high": "Vysoké",
+          "boost": "Turbo"
+        }
       },
       "paired_hood_fan_speed": {
         "name": "Otáčky ventilátoru spárovaného odsavače"
@@ -1424,6 +1919,12 @@
       },
       "paired_hood_model": {
         "name": "Model spárovaného odsavače"
+      },
+      "paired_hood_shutoff_timer_set": {
+        "name": "Nastavený časovač vypnutí spárovaného odsavače"
+      },
+      "paired_hood_shutoff_timer_state": {
+        "name": "Stav časovače vypnutí spárovaného odsavače"
       },
       "power_energy_kwh": {
         "name": "Spotřeba energie"
@@ -1446,12 +1947,14 @@
           "idle": "Nečinný",
           "delaywash": "Odložený start",
           "weightsensing": "Detekce náplně",
+          "laundrysensing": "Rozpoznávání prádla",
           "wash": "Praní",
           "rinse": "Máchání",
           "spin": "Odstřeďování",
           "finish": "Dokončeno",
           "steaming": "Napařování",
           "airwashing": "Osvěžení vzduchem",
+          "aidrying": "Sušení",
           "drying": "Sušení",
           "dryingwithdooropen": "Větrání",
           "cooling": "Chlazení",
@@ -1462,6 +1965,15 @@
       },
       "progress_percentage": {
         "name": "Průběh v procentech"
+      },
+      "wash_progress_percentage": {
+        "name": "Průběh praní v procentech"
+      },
+      "dry_progress_percentage": {
+        "name": "Průběh sušení v procentech"
+      },
+      "wash_remaining_minutes": {
+        "name": "Zbývající čas praní"
       },
       "selfcheck_error": {
         "name": "Chyba vlastní kontroly"
@@ -1530,6 +2042,57 @@
       },
       "zone_temperature": {
         "name": "Teplota zóny"
+      },
+      "zone_water_law_offset": {
+        "name": "Posun ekvitermní křivky zóny"
+      },
+      "zone2_water_law_offset": {
+        "name": "Posun ekvitermní křivky zóny 2"
+      },
+      "fsv_outdoor_curve_cold_point": {
+        "name": "Ekvitermní křivka, studený bod venkovní teploty (FSV 2011)"
+      },
+      "fsv_outdoor_curve_warm_point": {
+        "name": "Ekvitermní křivka, teplý bod venkovní teploty (FSV 2012)"
+      },
+      "fsv_water_law_1_cold_target": {
+        "name": "Ekvitermní křivka 1, cílová teplota při nízké venkovní teplotě (FSV 2021)"
+      },
+      "fsv_water_law_1_warm_target": {
+        "name": "Ekvitermní křivka 1, cílová teplota při vysoké venkovní teplotě (FSV 2022)"
+      },
+      "fsv_water_law_2_cold_target": {
+        "name": "Ekvitermní křivka 2, cílová teplota při nízké venkovní teplotě (FSV 2031)"
+      },
+      "fsv_water_law_2_warm_target": {
+        "name": "Ekvitermní křivka 2, cílová teplota při vysoké venkovní teplotě (FSV 2032)"
+      },
+      "fsv_dhw_temperature_maximum": {
+        "name": "Horní mez cílové teploty teplé vody (FSV 1051)"
+      },
+      "fsv_dhw_temperature_minimum": {
+        "name": "Dolní mez cílové teploty teplé vody (FSV 1052)"
+      },
+      "fsv_dhw_application_mode": {
+        "name": "Režim ohřevu teplé vody (FSV 3011)"
+      },
+      "fsv_heating_dhw_priority": {
+        "name": "Priorita vytápění a teplé vody (FSV 4011)"
+      },
+      "fsv_heating_dhw_changeover_temperature": {
+        "name": "Venkovní teplota přepnutí priority vytápění/teplé vody (FSV 4012)"
+      },
+      "fsv_backup_heater_application": {
+        "name": "Použití záložního topného tělesa (FSV 4021)"
+      },
+      "fsv_heating_outlet_temperature_maximum": {
+        "name": "Horní mez teploty výstupní vody pro vytápění (FSV 1031)"
+      },
+      "fsv_heating_outlet_temperature_minimum": {
+        "name": "Dolní mez teploty výstupní vody pro vytápění (FSV 1032)"
+      },
+      "fsv_zone_control_application": {
+        "name": "Řízení zón (FSV 4061)"
       },
       "zone2_temperature": {
         "name": "Teplota zóny 2"
@@ -1608,6 +2171,239 @@
       },
       "auto_changeover_heat_secondary_offset": {
         "name": "Automatické přepínání sekundární odchylka topení"
+      },
+      "cooktop_device_type": {
+        "name": "Kód typu zařízení"
+      },
+      "cooktop_flex_coil": {
+        "name": "Kód cívky Flex"
+      },
+      "main_timer_set": {
+        "name": "Nastavení hlavního časovače"
+      },
+      "burner_pan_size": {
+        "name": "Velikost nádoby zóny {number}"
+      },
+      "cooktop_timer_remaining": {
+        "name": "Zbývající čas časovače"
+      },
+      "cooktop_timer_status": {
+        "name": "Stav časovače"
+      },
+      "cooktop_ring_size": {
+        "name": "Velikost zóny {number}",
+        "state": {
+          "idle": "Nečinná",
+          "single": "Jednoduchá",
+          "dual": "Dvojitá",
+          "triple": "Trojitá"
+        }
+      },
+      "heat_generated_kwh": {
+        "name": "Vyrobené teplo"
+      },
+      "cycle_flow_temperature": {
+        "name": "Teplota výstupní vody (cyklus)"
+      },
+      "cycle_return_temperature": {
+        "name": "Teplota vratné vody (cyklus)"
+      },
+      "cycle_flow_rate": {
+        "name": "Průtok (cyklus)"
+      },
+      "cycle_pump_speed": {
+        "name": "Otáčky čerpadla (cyklus)"
+      },
+      "compressor_frequency": {
+        "name": "Frekvence kompresoru"
+      },
+      "compressor_target_frequency": {
+        "name": "Cílová frekvence kompresoru"
+      },
+      "discharge_temperature": {
+        "name": "Teplota na výtlaku"
+      },
+      "evaporator_saturation_temperature": {
+        "name": "Saturační teplota výparníku"
+      },
+      "suction_temperature": {
+        "name": "Teplota sání"
+      },
+      "cycle_updated": {
+        "name": "Data cyklu aktualizována"
+      },
+      "three_way_valve": {
+        "name": "Trojcestný ventil"
+      },
+      "current_eq_mode": {
+        "name": "Aktuální režim ekvalizéru"
+      },
+      "installation_type": {
+        "name": "Typ instalace"
+      },
+      "bluetooth_connection_type": {
+        "name": "Typ připojení Bluetooth"
+      },
+      "audio_codec": {
+        "name": "Zvukový kodek"
+      },
+      "micom_version": {
+        "name": "Verze micom"
+      },
+      "network_connection": {
+        "name": "Připojení",
+        "state": {
+          "ethernet": "Ethernet",
+          "wifi": "Wi-Fi"
+        }
+      },
+      "sound_from": {
+        "name": "Zdroj zvuku"
+      },
+      "speaker_status": {
+        "name": "Stav reproduktoru"
+      },
+      "wifi_signal": {
+        "name": "Wi-Fi signál"
+      },
+      "robot_status": {
+        "name": "Stav robota",
+        "state": {
+          "cleaning": "Uklízí",
+          "point": "Bodový úklid",
+          "homing": "Návrat na základnu",
+          "charging": "Nabíjí se",
+          "idle": "Nečinný",
+          "pause": "Pozastaveno",
+          "alarm": "Alarm",
+          "reserve": "Naplánováno",
+          "poweroff": "Vypnuto",
+          "charged": "Nabito"
+        }
+      },
+      "robot_movement": {
+        "name": "Pohyb"
+      },
+      "robot_last_clean_start": {
+        "name": "Poslední úklid zahájen"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Doba posledního úklidu"
+      },
+      "robot_last_clean_cells": {
+        "name": "Vyčištěné buňky při posledním úklidu"
+      },
+      "robot_last_clean_type": {
+        "name": "Typ posledního úklidu"
+      },
+      "robot_last_clean_suction": {
+        "name": "Sací výkon při posledním úklidu"
+      },
+      "robot_last_clean_error": {
+        "name": "Chyba při posledním úklidu"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Jazyk hlasové zpětné vazby"
+      },
+      "robot_speaker_level": {
+        "name": "Úroveň reproduktoru"
+      },
+      "oven_setpoint": {
+        "name": "Požadovaná teplota"
+      },
+      "air_sensing_interval": {
+        "name": "Interval měření vzduchu"
+      },
+      "range_hood_pm10_air_quality": {
+        "name": "PM10 kvalita vzduchu",
+        "state": {
+          "good": "Dobrá",
+          "normal": "Normální",
+          "poor": "Špatná",
+          "very_poor": "Velmi špatná",
+          "processing": "Zpracování"
+        }
+      },
+      "range_hood_pm25_air_quality": {
+        "name": "PM2.5 kvalita vzduchu",
+        "state": {
+          "good": "Dobrá",
+          "normal": "Normální",
+          "poor": "Špatná",
+          "very_poor": "Velmi špatná",
+          "processing": "Zpracování"
+        }
+      },
+      "range_hood_pm1_air_quality": {
+        "name": "PM1.0 kvalita vzduchu",
+        "state": {
+          "good": "Dobrá",
+          "normal": "Normální",
+          "poor": "Špatná",
+          "very_poor": "Velmi špatná",
+          "processing": "Zpracování"
+        }
+      },
+      "range_hood_last_air_sensing_level": {
+        "name": "Poslední úroveň měření vzduchu",
+        "state": {
+          "good": "Dobrá",
+          "normal": "Normální",
+          "poor": "Špatná",
+          "very_poor": "Velmi špatná"
+        }
+      },
+      "range_hood_clean_level": {
+        "name": "Úroveň čištění",
+        "state": {
+          "good": "Dobrá",
+          "normal": "Normální",
+          "poor": "Špatná",
+          "very_poor": "Velmi špatná"
+        }
+      },
+      "illuminance": {
+        "name": "Osvětlení"
+      },
+      "channel": {
+        "name": "Kanál"
+      },
+      "now_showing": {
+        "name": "Právě vysílané"
+      },
+      "cast_session": {
+        "name": "Relace castingu"
+      },
+      "cast_item": {
+        "name": "Položka castingu"
+      },
+      "battery_health": {
+        "name": "Stav baterie"
+      },
+      "deodorization_filter_usage": {
+        "name": "Využití deodoračního filtru"
+      },
+      "deodorization_filter_status": {
+        "name": "Stav deodoračního filtru",
+        "state": {
+          "normal": "Normální",
+          "wash": "Umýt",
+          "replace": "Vyměnit"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Využití filtru na zachytávání prachu"
+      },
+      "dust_collector_filter_status": {
+        "name": "Stav filtru na zachytávání prachu",
+        "state": {
+          "normal": "Normální",
+          "wash": "Umýt",
+          "replace": "Vyměnit"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "Typ UV sterilizace"
       }
     },
     "switch": {
@@ -1755,6 +2551,9 @@
       "lamp": {
         "name": "Lampa"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambientní osvětlení podle napájení"
+      },
       "led_night_light": {
         "name": "Noční LED osvětlení dvířek"
       },
@@ -1775,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Předpírka"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Rychlé zmrazování"
@@ -1799,6 +2601,9 @@
       },
       "storm_wash": {
         "name": "Storm Wash+"
+      },
+      "vacation_mode": {
+        "name": "Režim dovolené"
       },
       "welcome_lighting": {
         "name": "Uvítací osvětlení"
@@ -1826,6 +2631,12 @@
       },
       "indicator_light": {
         "name": "Kontrolka"
+      },
+      "always_on_display": {
+        "name": "Stále zapnutý displej"
+      },
+      "bluetooth_discoverable": {
+        "name": "Viditelnost Bluetooth"
       },
       "windfree": {
         "name": "Režim Wind-Free"
@@ -1857,11 +2668,68 @@
       "speed_booster": {
         "name": "Speed Booster"
       },
+      "hi_temp_wash": {
+        "name": "Hi-temp wash"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
+      },
       "damp_alert": {
         "name": "Upozornění na vlhké prádlo"
       },
+      "stay_connect": {
+        "name": "Zůstat připojeno"
+      },
       "extra_rinse": {
         "name": "Extra máchání"
+      },
+      "active_voice_amplifier": {
+        "name": "Aktivní zesilovač hlasu"
+      },
+      "audio_prompt": {
+        "name": "Zvuková zpětná vazba"
+      },
+      "auto_power_down": {
+        "name": "Automatické vypnutí"
+      },
+      "auto_update": {
+        "name": "Automatická aktualizace"
+      },
+      "bass_boost": {
+        "name": "Zesílení basů"
+      },
+      "night_mode": {
+        "name": "Noční režim"
+      },
+      "pass_through": {
+        "name": "Pass-through"
+      },
+      "q_symphony": {
+        "name": "Q-Symphony"
+      },
+      "spacefit_sound": {
+        "name": "Zvuk SpaceFit"
+      },
+      "voice_amplifier": {
+        "name": "Vylepšení hlasu"
+      },
+      "repeated_cleaning": {
+        "name": "Opakovat úklid"
+      },
+      "buzzer_sound": {
+        "name": "Zvuk bzučáku"
+      },
+      "smart_ventilate": {
+        "name": "Chytré větrání"
+      },
+      "hood_do_not_disturb": {
+        "name": "Nerušit"
+      },
+      "robot_lighting": {
+        "name": "Osvětlení"
+      },
+      "ai_energy_mode": {
+        "name": "Režim AI Energy"
       }
     },
     "time": {
@@ -1895,13 +2763,50 @@
       "sensing_skip_end": {
         "name": "Konec přeskočení měření AI Purify"
       },
+      "always_on_display_start": {
+        "name": "Začátek stále zapnutého displeje"
+      },
+      "always_on_display_end": {
+        "name": "Konec stále zapnutého displeje"
+      },
       "sensing_skip_start": {
         "name": "Začátek přeskočení měření AI Purify"
+      },
+      "hood_do_not_disturb_start": {
+        "name": "Začátek režimu Nerušit"
+      },
+      "hood_do_not_disturb_end": {
+        "name": "Konec režimu Nerušit"
       }
     },
     "water_heater": {
       "dhw": {
         "name": "Teplá voda"
+      }
+    },
+    "vacuum": {
+      "robot_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "state": {
+              "normal": "Normální",
+              "turbo": "Turbo",
+              "quiet": "Tichý",
+              "extra_quiet": "Velmi tichý",
+              "ultra_quiet": "Ultra tichý"
+            }
+          }
+        }
+      }
+    },
+    "remote": {
+      "remote": {
+        "name": "Dálkové ovládání"
+      }
+    },
+    "notify": {
+      "notification": {
+        "name": "Oznámení"
       }
     }
   },
@@ -1940,6 +2845,16 @@
         "title": "Tento spotřebič pravděpodobně používá předsdílený klíč",
         "description": "{host} odmítl automatický certifikát a jeho nešifrovaná bezpečnostní metadata uvádějí, že se místo toho ověřuje předsdíleným klíčem (PSK). LocalThings tento klíč nedokáže získat sám, proto importujte klíč, který už máte. Nabízí se i certifikát CA AC14K_M, ale zatím nebyl nahlášen žádný spotřebič, který by odmítl automatický certifikát a tento přijal.\n\nSpotřebiče s předsdíleným klíčem se teprve snažíme pochopit a pravděpodobně s nimi narazíte na problémy. Náš plán, dosavadní zjištění a místo pro zpětnou vazbu najdete v [issue #435]({issue_url}).",
         "menu_options": {
+          "psk_owner": "Importovat předsdílený klíč vlastníka",
+          "psk_peer": "Importovat předsdílený klíč peeru",
+          "fallback_ca": "Zkusit certifikát CA AC14K_M"
+        }
+      },
+      "credential_timeout": {
+        "title": "Spotřebič přestal odpovídat",
+        "description": "{host} odpověděl na portu svého místního API, ale během výměny certifikátu přestal reagovat, a to i po opakovaném pokusu. Některé spotřebiče se tak chovají, když místo certifikátu používají předsdílený klíč (PSK). Jiné ještě drží staré spojení, které uvolní restart spotřebiče. Pokud jste ho právě restartovali, zkuste to znovu. Jinak importujte předsdílený klíč, který už máte: LocalThings ho nedokáže získat sám. Nabízí se i certifikát CA AC14K_M, ale zatím nebyl nahlášen žádný spotřebič, který by ignoroval automatický certifikát a tento přijal.\n\nSpotřebiče s předsdíleným klíčem se teprve snažíme pochopit a pravděpodobně s nimi narazíte na problémy. Náš plán, dosavadní zjištění a místo pro zpětnou vazbu najdete v [issue #435]({issue_url}).",
+        "menu_options": {
+          "retry_probe": "Zkusit znovu",
           "psk_owner": "Importovat předsdílený klíč vlastníka",
           "psk_peer": "Importovat předsdílený klíč peeru",
           "fallback_ca": "Zkusit certifikát CA AC14K_M"
@@ -2015,14 +2930,23 @@
         "data": {
           "device_token": "Token zařízení (nechte prázdné a vyžádá se nový)"
         }
+      },
+      "non_appliance_stack": {
+        "title": "Na této adrese nebyl nalezen žádný spotřebič",
+        "description": "{host} odpověděl, ale jen pomocnou službou OCF, ne službou samotného spotřebiče. Spotřebiče Samsung provozují tuto pomocnou službu vedle své vlastní a některé ve spánku nebo v pohotovostním režimu nechávají odpovídat jen ji. LocalThings hledal vlastní službu spotřebiče a nenašel ji. Obvykle to znamená jedno z toho:\n\n- **Spotřebič spí nebo je v pohotovostním režimu.** Probuďte ho: zapněte televizor nebo soundbar, nebo se dotkněte displeje či ovládacího panelu spotřebiče. Pak to do minuty zkuste znovu.\n- **Home Assistant nevidí zjišťovací provoz spotřebiče.** Musí být ve stejné podsíti a VLAN. Kontejner Home Assistant v síti Docker bridge se nepočítá: použijte síť hostitele nebo síť macvlan.\n\nPředsdílený klíč tu nepomůže. Pomocná služba odmítá všechny přihlašovací údaje, takže nastavení musí nejdřív zastihnout vlastní službu spotřebiče.",
+        "menu_options": {
+          "retry_probe": "Zkusit znovu",
+          "user": "Zadat jinou adresu"
+        }
       }
     },
     "error": {
       "no_response": "Z této IP adresy nepřišla žádná odpověď — na žádném portu v rozsahu lokálního API spotřebiče (UDP 49152-49160) se nic neozvalo. Zkontrolujte, že je IP adresa správná, že je spotřebič zapnutý a ve stejné síti jako Home Assistant a že firewall neblokuje UDP provoz k němu.",
       "ports_closed": "Tato IP adresa je dostupná, ale aktivně odmítla všechny porty v rozsahu lokálního API (UDP 49152-49160) a na discovery kanálu vůbec neodpověděla. Nejspíš nejde o spotřebič Samsung, nebo jde o spotřebič bez zapnutého lokálního API.",
       "no_dtls_server": "Porty v rozsahu lokálního API jsou na této adrese dostupné, ale nic na nich neodpovědělo na DTLS handshake. Ověřte, že IP adresa patří spotřebiči, a ne jinému zařízení ve vaší síti.",
+      "exec_memory_denied": "Home Assistant nemá povoleno vytvářet spustitelnou paměť, kterou knihovna DTLS potřebuje pro svá zpětná volání, takže handshake nemohl ani začít. Jde o nastavení hostitele Home Assistant, ne o problém spotřebiče. Při instalaci se systemd nastavte v servisní jednotce Home Assistant MemoryDenyWriteExecute=no (nebo řádek odstraňte) a službu restartujte. Totéž může způsobit nastavení deny_execmem v SELinuxu nebo zabezpečená jádra. Přesná chyba je v logu Home Assistant.",
       "appliance_no_dtls": "Na této adrese je spotřebič Samsung — přes nešifrovaný discovery kanál se představil jako {model} a jako svůj zabezpečený port uvedl {port} — ale handshake DTLS na něm nikdy nedokončil. Adresa tedy není problém. Zkontrolujte, zda spotřebič nemá na panelu vypnuté dálkové ovládání nebo podobné nastavení, a přesný důvod selhání najdete v logu Home Assistanta.",
-      "non_appliance_stack": "Na této IP adrese něco odpovědělo, ale ohlásilo se jako služba OCF, která není spotřebičem. Některé spotřebiče Samsung ji provozují vedle své vlastní a LocalThings najde spotřebič za ní jen tehdy, když je Home Assistant ve stejném segmentu sítě. Umístěte Home Assistant a spotřebič do stejné podsítě a VLAN a zkuste to znovu.",
+      "non_appliance_stack": "Na této IP adrese něco odpovědělo, ale jen pomocná služba OCF, ne služba samotného spotřebiče. Pokud spotřebič spí nebo je v pohotovostním režimu, probuďte ho a zkuste to znovu. Jinak musí být Home Assistant ve stejné podsíti a VLAN jako spotřebič, a ne v síti Docker bridge.",
       "multiple_appliances": "Na této IP adrese odpovídá více než jeden spotřebič Samsung a LocalThings mezi nimi zatím neumí vybrat. Nahlaste to prosím v systému hlášení chyb LocalThings a přiložte log Home Assistantu.",
       "handshake_timeout": "Spotřebič odpověděl na portu lokálního API, ale nedokončil DTLS handshake ani po opakovaném pokusu. Zkuste to znovu. Pokud to stále selhává, restart spotřebiče uvolní připojení, která stále drží; přesnou chybu najdete v logu Home Assistantu.",
       "cert_rejected": "Spotřebič odmítl certifikát. Certifikát CA a klíč pravděpodobně nepatří CA AC14K_M, které spotřebič důvěřuje, nebo k sobě nepasují. Přesný alert, který spotřebič odeslal, najdete v logu Home Assistanta.",
@@ -2034,6 +2958,7 @@
       "handshake_failed": "Spotřebič odmítl DTLS handshake z důvodu, který nesouvisí s certifikátem — nejspíše kvůli neshodě protokolu nebo šifry. Přesný alert najdete v logu Home Assistanta.",
       "cloud_unreachable": "Nepodařilo se spojit s cloudovou bránou Samsung a získat UUID potřebné k vystavení certifikátu tohoto zařízení. Zkontrolujte přístup Home Assistanta k internetu a zkuste to znovu.",
       "unexpected_response": "Připojení k zařízení proběhlo úspěšně, ale nevrátilo použitelný popis zařízení. Nemusí jít o spotřebič, který tato integrace podporuje. Co zařízení odeslalo, najdete v logu Home Assistanta.",
+      "tv_in_standby": "Televizor je v pohotovostním režimu. Zapněte ho a zkuste to znovu.",
       "cannot_connect": "K zařízení se nelze připojit. Zkontrolujte, zda je IP adresa správná a zda je spotřebič zapnutý a připojený k vaší síti.",
       "invalid_ca": "Certifikát CA nebo privátní klíč se nepodařilo načíst. Ověřte, že obsah PEM je správný a že klíč odpovídá certifikátu.",
       "unknown": "Neočekávaná chyba. Podrobnosti najdete v protokolech Home Assistant.",
@@ -2049,6 +2974,7 @@
       "already_in_progress": "Konfigurace již probíhá",
       "reconfigure_successful": "Adresa byla aktualizována",
       "no_entry_for_mac": "Žádný nakonfigurovaný spotřebič neuchovává tuto MAC adresu",
+      "second_interface": "Jiné síťové rozhraní nakonfigurovaného spotřebiče, který stále odpovídá na své současné adrese",
       "reauth_successful": "Nový token zařízení funguje; spotřebič se znovu připojuje.",
       "reauth_unsupported": "Tento spotřebič tu nemá žádné přihlašovací údaje k obnovení. Pokud přestal odpovídat, odeberte ho a přidejte znovu."
     },
@@ -2062,19 +2988,28 @@
         "title": "Možnosti LocalThings",
         "menu_options": {
           "settings": "Nastavení zápisu pro dálkové ovládání",
+          "subdevices": "Podřízená zařízení",
           "cloud_courses": "Stažené cykly",
           "forget_learned_modes": "Zapomenout zapamatované režimy",
-          "debug_write": "Ladění: zápis do prostředku"
+          "debug_write": "Ladění: zápis do prostředku",
+          "camera_casting": "Přenos kamer"
         }
       },
       "settings": {
         "title": "Nastavení zápisu pro dálkové ovládání",
-        "description": "Některá zařízení přijímají určité zápisy (např. výchozí dávkování pracího prostředku/aviváže v pračce) i když hlásí vypnuté dálkové ovládání. LocalThings ve výchozím nastavení blokuje každý zápis srozumitelnou chybou, kdykoli zařízení hlásí vypnuté dálkové ovládání, místo aby jej zařízení tiše odmítlo. Povolte toto pouze tehdy, pokud jste ověřili, že zápisy na tomto zařízení skutečně fungují i s vypnutým dálkovým ovládáním – jinak tuto srozumitelnou chybu vyměníte za tiché selhání.\n\nNěkterá zařízení hlásí režim, který nikdy neuvedou mezi podporovanými – například klimatizace běžící v režimu Quiet, která nabízí pouze Off/Sleep/Speed. LocalThings si každý takový režim zapamatuje a dál jej nabízí, takže zůstane volitelný, jakmile v něm zařízení alespoň jednou bylo. Vypnutím této volby se budou nabízet pouze režimy, které zařízení samo uvádí; k vymazání již zapamatovaných použijte „Zapomenout zapamatované režimy“ v předchozí nabídce. Zařízení pro praní se staženými cykly z cloudu zde dostane připomenutí, jakmile nahlásí cyklus, který Home Assistant zatím nemůže nabídnout -- některá zařízení jej nahlásí, i když jste obrazovku „Stažené cykly“ v aplikaci SmartThings sami nikdy neotevřeli. Vypněte tuto možnost, chcete-li připomenutí zastavit a skrýt už pojmenované stažené cykly ze seznamu cyklů; nic z toho, co je již nastaveno, se neztratí, a po opětovném zapnutí se to hned znovu objeví.",
+        "description": "Některá zařízení přijímají určité zápisy (např. výchozí dávkování pracího prostředku/aviváže v pračce) i když hlásí vypnuté dálkové ovládání. LocalThings ve výchozím nastavení blokuje každý zápis srozumitelnou chybou, kdykoli zařízení hlásí vypnuté dálkové ovládání, místo aby jej zařízení tiše odmítlo. Povolte toto pouze tehdy, pokud jste ověřili, že zápisy na tomto zařízení skutečně fungují i s vypnutým dálkovým ovládáním – jinak tuto srozumitelnou chybu vyměníte za tiché selhání.\n\nOdhadovaný čas dokončení se počítá od okamžiku, kdy dorazí každý údaj o zbývajícím čase: na sekundy u zařízení, která sekundy hlásí, jinak na nejbližší minutu. Úprava menší než přibližně 5 % zbývajícího času se nezobrazí, nejvýše však do minimální změny níže, což omezuje počet záznamů v historii a deníku. Nastavením na 0 se nahlásí každá změna.\n\nNěkterá zařízení hlásí režim, který nikdy neuvedou mezi podporovanými – například klimatizace běžící v režimu Quiet, která nabízí pouze Off/Sleep/Speed. LocalThings si každý takový režim zapamatuje a dál jej nabízí, takže zůstane volitelný, jakmile v něm zařízení alespoň jednou bylo. Vypnutím této volby se budou nabízet pouze režimy, které zařízení samo uvádí; k vymazání již zapamatovaných použijte „Zapomenout zapamatované režimy“ v předchozí nabídce. Zařízení pro praní se staženými cykly z cloudu zde dostane připomenutí, jakmile nahlásí cyklus, který Home Assistant zatím nemůže nabídnout -- některá zařízení jej nahlásí, i když jste obrazovku „Stažené cykly“ v aplikaci SmartThings sami nikdy neotevřeli. Vypněte tuto možnost, chcete-li připomenutí zastavit a skrýt už pojmenované stažené cykly ze seznamu cyklů; nic z toho, co je již nastaveno, se neztratí, a po opětovném zapnutí se to hned znovu objeví.",
         "data": {
           "bypass_remote_control_lock": "Povolit zápis i když je dálkové ovládání hlášeno jako vypnuté",
           "finish_time_hysteresis_minutes": "Odhadovaný konec -- minimální změna (minuty)",
           "learn_device_modes": "Pamatovat si režimy, které zařízení hlásí, ale neuvádí jako podporované",
           "cloud_courses_enabled": "Nabízet stažené cykly"
+        }
+      },
+      "subdevices": {
+        "title": "Podřízená zařízení",
+        "description": "Některé spotřebiče zpřístupňují více než jedno zařízení: každou vnitřní jednotku multi-split systému nebo každý prostor dvojité trouby. Jiné hlásí další slot, kterému neodpovídá žádný skutečný hardware, a ten se zobrazí jako duplicitní nebo prázdné zařízení. Zrušte zaškrtnutí u každého podřízeného zařízení, které neodpovídá ničemu na vašem spotřebiči. Jeho zařízení se odebere a integrace se znovu načte bez něj; opětovným zaškrtnutím ho vrátíte.",
+        "data": {
+          "enabled_subdevices": "Ponechat tato podřízená zařízení"
         }
       },
       "forget_learned_modes": {
@@ -2105,7 +3040,7 @@
       },
       "cloud_manual": {
         "title": "Stažené cykly",
-        "description": "Toto zařízení hlásí {total} stažených cyklů; {found} jich bylo dosud zjištěno.\n\nNastavení staženého cyklu jsou viditelná pouze tehdy, když je daný cyklus právě načtený, a zařízení nikdy nehlásí jejich názvy. Chcete-li doplnit chybějící ({pending}): v aplikaci SmartThings (ne na samotném zařízení) otevřete toto zařízení a klepněte na „Stažené cykly“ -- samostatný řádek odlišný od „Cyklus“, níže na obrazovce, a ten, na kterém zde záleží. Poté postupně projděte jednotlivé stažené programy, u každého se na pár sekund zastavte, aby jej LocalThings zaznamenal, a vraťte se sem.\n\nKaždému z nich zadejte název, který chcete vidět v Home Assistant. Necháte-li název prázdný, daný cyklus zůstane mimo seznam cyklů. Názvy musí být jedinečné.\n\nStažený program je program na tomto zařízení, který spouští stažený cyklus. Rozpoznává se automaticky, ale před použitím jej zde potvrďte: výběrem staženého cyklu se do zařízení zapíše tento kód programu.",
+        "description": "Toto zařízení má nejméně tento počet stažených cyklů: {total}; dosud jich bylo zjištěno: {found}.\n\nNastavení staženého cyklu jsou viditelná pouze tehdy, když je daný cyklus právě načtený, a zařízení nikdy nehlásí jejich názvy. Chcete-li doplnit chybějící ({pending}): v aplikaci SmartThings (ne na samotném zařízení) otevřete toto zařízení a klepněte na „Stažené cykly“ -- samostatný řádek odlišný od „Cyklus“, níže na obrazovce, a ten, na kterém zde záleží. Poté postupně projděte jednotlivé stažené programy, u každého se na pár sekund zastavte, aby jej LocalThings zaznamenal, a vraťte se sem.\n\nKaždému z nich zadejte název, který chcete vidět v Home Assistant. Necháte-li název prázdný, daný cyklus zůstane mimo seznam cyklů. Názvy musí být jedinečné.\n\nStažený program je program na tomto zařízení, který spouští stažený cyklus. Rozpoznává se automaticky, ale před použitím jej zde potvrďte: výběrem staženého cyklu se do zařízení zapíše tento kód programu.",
         "data": {
           "download_course": "Kód programu „Stažený program“"
         }
@@ -2136,6 +3071,13 @@
           "cloud_guided": "Počkat znovu",
           "cloud_finish": "Dokončit"
         }
+      },
+      "camera_casting": {
+        "title": "Přenos kamer s nízkou latencí",
+        "description": "Když na tuto televizi přenášíte kameru, Home Assistant ji běžně poskytuje přes vlastní stream, který si televize ukládá do vyrovnávací paměti asi 20 sekund. Po zapnutí spustí LocalThings ffmpeg a kameru poskytne sám, čímž se zpoždění zkrátí na několik sekund.\n\nTím se na webový server Home Assistantu přidají dva koncové body. Televize stream otevírá náhodným jednorázovým odkazem, protože se nemůže přihlásit. Nechte vypnuté, pokud nepřenášíte kamery a zpoždění vám nevadí: nic jiného v televizi to nepotřebuje. Vyžaduje ffmpeg a adresu Home Assistantu dostupnou z televize.",
+        "data": {
+          "camera_casting": "Přenášet kamery přes LocalThings (ffmpeg)"
+        }
       }
     },
     "error": {
@@ -2159,6 +3101,10 @@
     "cloud_courses_undiscovered": {
       "title": "Stažené cykly nejsou nastaveny pro {device_name}",
       "description": "{device_name} má {pending} z {total} stažených cyklů, které Home Assistant zatím nemůže nabídnout. Stažený cyklus lze použít až poté, co byl na zařízení zjištěn načtený -- na obrazovce „Stažené cykly“ v aplikaci SmartThings, ne na obrazovce „Cyklus“ -- a co jste mu dali název.\n\nChcete-li je nastavit, přejděte do Nastavení > Zařízení a služby > LocalThings > {device_name} > Konfigurovat > Stažené cykly a postupujte podle pokynů.\n\nStažené cykly nepoužíváte? Přejděte místo toho do Konfigurovat > Nastavení zařízení a vypněte „Nabízet stažené cykly“, čímž toto připomenutí natrvalo umlčíte."
+    },
+    "removed_entities": {
+      "title": "Z {device_name} byly odebrány entity",
+      "description": "LocalThings odebral z {device_name} entity, které už neposkytuje, obvykle proto, že se v této verzi změnily na jiný druh entity. Tyto automatizace a skripty na ně stále odkazují:\n\n{entities}\n\nUpravte je tak, aby používaly náhradní entity na stránce zařízení, a pak toto upozornění zavřete."
     }
   },
   "exceptions": {
@@ -2183,6 +3129,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bublinkové namáčení není u vybraného cyklu k dispozici."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive není pro vybraný cyklus k dispozici."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Předpírka není u vybraného cyklu k dispozici."
     },
@@ -2191,6 +3140,9 @@
     },
     "command_failed": {
       "message": "Příkaz pro {href} selhal i po opětovném připojení: {error}"
+    },
+    "cook_start_unconfirmed": {
+      "message": "Spuštění vaření se nepodařilo potvrdit a nebylo zopakováno. Před dalším pokusem zkontrolujte spotřebič. Podrobnosti: {error}"
     },
     "command_refused": {
       "message": "Spotřebič odmítl příkaz pro {href}: {error}"
@@ -2272,6 +3224,90 @@
     },
     "extra_rinse_unavailable_for_cycle": {
       "message": "Extra máchání není u vybraného cyklu k dispozici."
+    },
+    "paired_hood_fan_off": {
+      "message": "Před nastavením časovače vypnutí zapněte ventilátor digestoře."
+    },
+    "vacuum_unsupported_fan_speed": {
+      "message": "Tento robotický vysavač nepodporuje sací výkon {fan_speed}."
+    },
+    "vacuum_unsupported_command": {
+      "message": "Tento robotický vysavač neuvádí {command} mezi podporovanými příkazy."
+    },
+    "vacuum_command_params": {
+      "message": "Příkazy robotického vysavače nemají žádné parametry."
+    },
+    "media_option_not_supported": {
+      "message": "Zařízení tuto možnost právě nenabízí."
+    },
+    "unknown_remote_command": {
+      "message": "Neznámý příkaz dálkového ovládání: {command}"
+    },
+    "remote_power_unavailable": {
+      "message": "Ovládání napájení není pro toto zařízení k dispozici"
+    },
+    "tv_off": {
+      "message": "Televizor je vypnutý. Nejprve ho zapněte."
+    },
+    "wake_on_lan_failed": {
+      "message": "Nepodařilo se odeslat Wake-on-LAN do televize: {error}"
+    },
+    "unsupported_media_type": {
+      "message": "Tato televize umí přehrát kanály, aplikace, obrázky, video soubory, HLS streamy, kamery a videa z YouTube (channel, app, image, video, url nebo youtube), ne {media_type}."
+    },
+    "invalid_channel_number": {
+      "message": "{channel} není číslo kanálu; použijte číslice, např. 5 nebo 5-1."
+    },
+    "invalid_app_id": {
+      "message": "Zadejte ID aplikace (např. kIciSQlYEM.plex) nebo název aplikace, kterou už televize spustila."
+    },
+    "search_unsupported": {
+      "message": "Toto zařízení neumí vyhledávat; umí to jen televize Samsung."
+    },
+    "invalid_media_url": {
+      "message": "{url} není http(s) odkaz na obrázek, video soubor ani HLS stream, ani odkaz či ID videa z YouTube (MJPEG streamy a DASH manifesty .mpd nejsou podporovány)."
+    },
+    "cast_unsupported": {
+      "message": "Toto zařízení neumí zobrazit obrázky ani přehrát videa z YouTube."
+    },
+    "notify_unsupported": {
+      "message": "Toto zařízení neumí zobrazovat oznámení."
+    },
+    "notify_message_empty": {
+      "message": "Text oznámení je prázdný."
+    },
+    "audio_notification_unsupported": {
+      "message": "Toto zařízení neumí přehrávat zvuková oznámení."
+    },
+    "audio_notification_media_type": {
+      "message": "Soundbar přehrává zvuk jako oznámení (music, url nebo typ audio/*), ne {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} není http(s) odkaz na zvukový soubor."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Zvuk se pro soundbar nepodařilo převést: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant nemá místní adresu URL, ze které by si soundbar mohl zvuk stáhnout. Nastavte adresu URL v místní síti v Nastavení > Systém > Síť."
+    },
+    "settings_unsupported": {
+      "message": "Toto zařízení nemá ovladatelnou nabídku nastavení televize."
+    },
+    "apps_unsupported": {
+      "message": "Toto zařízení si nepamatuje žádné aplikace televize."
+    },
+    "invalid_ask": {
+      "message": "extra.ask musí být true nebo false, ne {value}."
+    },
+    "camera_timeout": {
+      "message": "Kamera {camera} odpovídala příliš dlouho."
+    },
+    "wake_on_lan_no_route": {
+      "message": "Wake-on-LAN se nepodařilo odeslat: žádná síťová cesta k {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "Tepelné čerpadlo v aktuálním režimu nepřijímá nastavenou teplotu. Pro její nastavení přepněte zónu do režimu Topení."
     }
   },
   "selector": {
@@ -2287,6 +3323,7 @@
         "winecellar_bottom": "Dolní vinná zóna",
         "door_freezer": "Dvířka mrazáku",
         "door_cooler": "Dvířka chladničky",
+        "door_fridge": "Dvířka chladničky",
         "door_cvroom": "Dvířka flexibilní zóny",
         "door_winecellar": "Dvířka vinotéky",
         "door_onedoorfreezer": "Hlavní dvířka",
@@ -2295,6 +3332,148 @@
         "cubed_ice": "Kostky ledu",
         "ice_bites": "Ice Bites",
         "whiskey_ice_ball": "Ledové koule"
+      }
+    }
+  },
+  "services": {
+    "start_cooking": {
+      "name": "Spustit vaření",
+      "description": "Spustí vaření v troubě, sporáku nebo mikrovlnné troubě. Lze použít jen režimy, které spotřebič sám povoluje spustit na dálku, s jeho vlastními limity teploty a času pro daný režim. Na spotřebiči musí být zapnuté dálkové ovládání a spotřebič musí být nečinný. Ponechte všechna pole prázdná, chcete-li spustit to, co právě drží entity režimu, nastavené teploty a doby vaření; jinak se pro vše vynechané použije výchozí hodnota režimu.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Trouba, sporák nebo mikrovlnná trouba, která se má spustit."
+        },
+        "mode": {
+          "name": "Režim",
+          "description": "Režim vaření tak, jak ho pojmenovává spotřebič (například Bake nebo ConvectionBake). Výchozí je vlastní výchozí režim spotřebiče."
+        },
+        "temperature": {
+          "name": "Teplota",
+          "description": "V jednotce teploty Home Assistantu. Zaokrouhlí se na krok režimu. Výchozí je výchozí hodnota režimu. U režimu bez teploty ji vynechte."
+        },
+        "duration": {
+          "name": "Doba vaření",
+          "description": "Jak dlouho vařit, včetně předehřevu. Výchozí je výchozí hodnota režimu."
+        }
+      }
+    },
+    "write_resource": {
+      "name": "Zapsat prostředek",
+      "description": "Odešle jeden nebo více nezpracovaných zápisů částečné rep přímo do OCF prostředků zařízení, postupně, s volitelnou prodlevou mezi kroky a opožděným opětovným čtením na konci -- pro zjištění, jak zařízení zpracovává zápisy (issue #300), ne pro každodenní ovládání. Obchází blokaci při vypnutém dálkovém ovládání i každou funkci write_fn/validate_fn, kterou prochází běžný zápis entity, a odesílá přesně zadaná pole beze změny: může spotřebič špatně nastavit. Pro vše, co tato integrace už modeluje, raději použijte skutečnou entitu nebo „Ladění: zápis do prostředku“ v nabídce Konfigurovat integrace.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Spotřebič, do kterého se zapisuje, nebo jedno z jeho podřízených zařízení."
+        },
+        "writes": {
+          "name": "Zápisy",
+          "description": "1-10 zápisů provedených postupně. Každá položka potřebuje href (kanonický prostředek, např. /mode/vs/0) a payload (neprázdný objekt odeslaný beze změny jako POST částečné rep, nebo seznam prvků obsahujících href a volitelně rep, odeslaný beze změny jako dávka kolekce OCF -- tvar, kterým /device/0 odpovídá na čtení, a ten, který podle měření spouští pečení v troubě; prvek může rep vynechat a vnitřní href dávky se nikdy nepřepisují, ani pro podřízené zařízení); settle je počet sekund čekání po tomto zápisu před zahájením dalšího (0-30, výchozí 0); readback (výchozí true) určuje, zda se prostředek ihned znovu přečte pro pole \"after\"/\"changed\". Nastavte false u desky, která zápis přijme a pak ho vrátí -- u některého firmwaru právě tento okamžitý GET návrat vyvolá, takže ponechání zapnutého udělá ze zpětného čtení součást experimentu. Bez něj se \"changed\" vrátí jako null a jedinou kontrolou je verify_after."
+        },
+        "hold_session_lock": {
+          "name": "Držet relaci po celou sekvenci",
+          "description": "Drží relaci zařízení po celou sekvenci včetně prodlev, aby se mezi dva kroky nemohlo dostat nic jiného -- běžné dotazování, zápis jiné entity -- a nezamlžilo, na který zápis spotřebič reagoval. Ve výchozím stavu zapnuto. Po vypnutí se relace bere pro každý zápis a během čekání uvolňuje, takže se entity mohou během dlouhé sekvence dál aktualizovat, za cenu této jistoty."
+        },
+        "verify_after": {
+          "name": "Ověřit poté",
+          "description": "Počet sekund čekání po skončení celé sekvence před opětovným přečtením každého dotčeného href, aby bylo vidět, zda hodnoty vydržely, nebo je deska vrátila. 0 (výchozí) ověření přeskočí."
+        }
+      }
+    },
+    "read_resource": {
+      "name": "Přečíst prostředek",
+      "description": "Přečte OCF prostředky zařízení přímo, mimo model entit této integrace. Zadejte href pro živý GET přímo ze zařízení -- záměrně ne z mezipaměti, která může být stará až jeden interval dotazování -- nebo ho vynechte a získáte uložený snímek všech prostředků, které tato integrace na zařízení sleduje.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Spotřebič, ze kterého se čte, nebo jedno z jeho podřízených zařízení."
+        },
+        "href": {
+          "name": "href prostředku",
+          "description": "Kanonický href prostředku ke čtení (např. /mode/vs/0). Za ? přidejte dotaz, který se odešle s GET, např. /device/1?if=oic.if.b, s & mezi parametry. Vynechte ho a místo živého GET získáte uložený snímek všech sledovaných prostředků."
+        },
+        "timeout": {
+          "name": "Časový limit",
+          "description": "Kolik sekund má čtení trvat, výchozí je 10. Delší limit zároveň zruší omezení velikosti 64 KB, pro velký prostředek, jako je přenos souboru. Dotazování a příkazy během něj čekají."
+        },
+        "save_to_file": {
+          "name": "Uložit soubory",
+          "description": "Uloží každý soubor, který čtení vrátí, do složky localthings_downloads v konfiguračním adresáři Home Assistantu a v odpovědi místo jeho obsahu uvede uložené soubory."
+        }
+      }
+    },
+    "observe_resource": {
+      "name": "Sledovat prostředek",
+      "description": "Na chvíli se přihlásí k odběru jednoho z OCF prostředků zařízení pomocí CoAP OBSERVE a vrátí každé odeslané oznámení spolu s obyčejným GET téhož prostředku. Slouží k nalezení polí, která zařízení posílá jen v oznámeních, ne k běžnému použití. Dotazování a zápisy během naslouchání pokračují. Není k dispozici u spotřebičů na TCP 8888.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Spotřebič ke sledování nebo jedno z jeho podřízených zařízení."
+        },
+        "href": {
+          "name": "href prostředku",
+          "description": "Kanonický href prostředku ke sledování (např. /energy/consumption/vs/0). Za ? přidejte dotaz, který se odešle s odběrem, stejně jako u „Přečíst prostředek“."
+        },
+        "duration": {
+          "name": "Doba trvání",
+          "description": "Kolik sekund naslouchat, nejvýše 120."
+        }
+      }
+    },
+    "forget_known_apps": {
+      "name": "Zapomenout naučené aplikace TV",
+      "description": "Smaže aplikace, které televizor spustil a které výběr Otevřít aplikaci a media_player.play_media nabízejí podle názvu. Vestavěné obrazovky zůstanou. Aplikace se naučí znovu, jak je televizor zobrazí, počínaje tou, která je právě otevřená.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Televizor, jehož naučené aplikace se mají zapomenout."
+        }
+      }
+    },
+    "search": {
+      "name": "Hledat na TV",
+      "description": "Otevře vyhledávání na televizoru Samsung: YouTube se otevře na výsledcích, ostatní weby v prohlížeči televizoru.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Televizor, na kterém se hledá."
+        },
+        "query": {
+          "name": "Dotaz",
+          "description": "Co se má hledat."
+        },
+        "site": {
+          "name": "Web",
+          "description": "Kde hledat. Výchozí je YouTube."
+        }
+      }
+    },
+    "open_settings": {
+      "name": "Otevřít stránku nastavení TV",
+      "description": "Otevře stránku nabídky nastavení televizoru Samsung. Seznam pochází z firmwaru Samsungu; ne každý televizor má každou stránku a lze zadat i jiné id stránky.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Televizor, na kterém se stránka otevře."
+        },
+        "page": {
+          "name": "Stránka",
+          "description": "Stránka nastavení, která se má otevřít."
+        }
+      }
+    },
+    "set_sleep_timer": {
+      "name": "Nastavit časovač vypnutí TV",
+      "description": "Vypne televizor Samsung po tomto počtu minut; 0 časovač vypne. Televizor zbývající čas nehlásí, ověřte ho v jeho nabídce (Obecné, Správce systému, Čas, Časovač vypnutí).",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Televizor, na kterém se časovač nastaví."
+        },
+        "minutes": {
+          "name": "Minuty",
+          "description": "Minuty do vypnutí televizoru; 0 časovač vypne."
+        }
       }
     }
   }

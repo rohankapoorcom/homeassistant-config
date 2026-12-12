@@ -26,37 +26,46 @@ binds whichever generation's hrefs a given device actually reports.
 
 `/configuration/vs/0` gets the range's clock-sync button (issue #496,
 NQ7000B): the write contract is the one verified on a TP1X_DA-KS range
-(issue #404), not yet confirmed on a microwave-class board.
+(issue #404), and the TP6X_OV combo's 8888 bridge takes it too (#674).
 """
 
 from ..capabilities import common, dishwasher, ignored, microwave, oven, range_hood
 from ..capabilities import range as range_caps
-from ._base import DeviceRegistry, _build
+from ._base import DeviceRegistry, _build, exclude_when, read_only_when
 
 REGISTRY = DeviceRegistry(
     name="microwave",
     capabilities=_build(
         [
-            *ignored.without("/configuration/vs/0"),
-            *common.UNIVERSAL,
-            *common.POWER,
-            microwave.MICROWAVE_CAVITY,
-            microwave.MICROWAVE_SETPOINT,
-            microwave.MICROWAVE_MODE,
-            oven.OVEN_OPERATIONAL_STATE,
-            oven.OVEN_DOOR,
-            oven.OVEN_CONNECTED,
-            oven.OVEN_RECIPE_COOK,
-            range_hood.HOOD_FAN,
-            microwave.MICROWAVE_STATUS,
-            microwave.MICROWAVE_SPEC,
-            microwave.MICROWAVE_SETTINGS,
-            range_hood.HOOD_STATUS,
-            range_hood.HOOD_SPEC,
-            range_caps.RANGE_CLOCK_SYNC,
-            # The same diagnosisStart shape the oven registry binds (#300),
-            # reported by the NW9300MD wall combo's microwave cavity (#525).
-            dishwasher.DIAGNOSIS,
+            # The combo's blank middle slot (#674) types as nothing, so it
+            # falls back to the master's registry, this one.
+            exclude_when(part, oven.is_empty_legacy_oven_slot)
+            for cap in [
+                *ignored.without("/configuration/vs/0"),
+                *common.UNIVERSAL,
+                *common.POWER,
+                microwave.MICROWAVE_CAVITY,
+                microwave.MICROWAVE_SETPOINT,
+                microwave.MICROWAVE_TEMP_CURRENT_OCF_DUPLICATE,
+                microwave.MICROWAVE_TEMP_DESIRED_OCF_DUPLICATE,
+                microwave.MICROWAVE_MODE,
+                oven.OVEN_OPERATIONAL_STATE,
+                oven.OVEN_DOOR,
+                oven.OVEN_CONNECTED,
+                oven.OVEN_RECIPE_COOK,
+                range_hood.HOOD_FAN,
+                microwave.MICROWAVE_STATUS,
+                microwave.MICROWAVE_SPEC,
+                microwave.MICROWAVE_SETTINGS,
+                range_hood.HOOD_STATUS,
+                range_hood.HOOD_SPEC,
+                # The same diagnosisStart shape the oven registry binds (#300),
+                # reported by the NW9300MD wall combo's microwave cavity (#525).
+                dishwasher.DIAGNOSIS,
+            ]
+            for part in read_only_when(cap, oven.is_tp6x_ov_board)
         ]
+        # Not gated: the NQ70M6650DS's panel took the clock (#674).
+        + [range_caps.RANGE_CLOCK_SYNC]
     ),
 )

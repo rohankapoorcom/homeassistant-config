@@ -19,7 +19,8 @@ import dataclasses
 
 from ..capabilities import common, cooktop, ignored
 from ..capabilities import range as range_caps
-from ._base import DeviceRegistry, _build
+from ..capability import Capability
+from ._base import DeviceRegistry, _build, exclude_when
 
 
 def _burner_list_board(rep, resources):
@@ -28,7 +29,16 @@ def _burner_list_board(rep, resources):
 
 _OPTIONS_POWER = dataclasses.replace(
     cooktop.COOKTOP_POWER,
-    match_fn=lambda rep, resources: not _burner_list_board(rep, resources),
+    match_fn=lambda rep, resources: (
+        not _burner_list_board(rep, resources) and not cooktop.is_legacy_hood_slot(resources)
+    ),
+)
+_OPTIONS_MODE = dataclasses.replace(
+    cooktop.COOKTOP_MODE,
+    match_fn=lambda rep, resources: (
+        not cooktop.is_legacy_radiant_cooktop(rep, resources)
+        and not cooktop.is_legacy_hood_slot(resources)
+    ),
 )
 # POWER_VS_FALLBACK's own rule (the OCF-standard /power/0 wins) plus the
 # surface split.
@@ -46,33 +56,50 @@ def _unique(caps):
     return [c for c in caps if not (id(c) in seen or seen.add(id(c)))]
 
 
+# They exclude the empty slot themselves, and fan.py and number.py pick their
+# entity classes by these capabilities.
+_HOOD_CAPS = (cooktop.LEGACY_HOOD_POWER, cooktop.LEGACY_HOOD_MODE)
+
+
 REGISTRY = DeviceRegistry(
     name="cooktop",
     capabilities=_build(
-        _unique(
-            [
-                *ignored.IGNORED,
-                *common.UNIVERSAL,
-                common.POWER_GENERIC,
-                _OPTIONS_POWER,
-                _BURNER_LIST_POWER,
-                # /mode/vs/0 options-array boards.
-                cooktop.COOKTOP_MODE,
-                cooktop.COOKTOP_CONNECTED,
-                # /cooktop/status/vs/0 burnerList boards.
-                range_caps.COOKTOP_STATUS,
-                range_caps.COOKTOP_SPEC,
-                range_caps.COOKTOP_SAFETY,
-                range_caps.PROBE_STATUS,
-                cooktop.PAIRED_HOOD_STATUS,
-                common.FIRMWARE_UPDATE,
-                common.ALARMS,
-                common.KIDS_LOCK_VS_FALLBACK,
-                # registry.PROBE_HREFS is global, so every registry carries
-                # these (issue #301).
-                common.FILE_LIST,
-                common.FILE_TRANSFER,
-            ]
-        )
+        [
+            # The unpaired NZ36K7570R hood reports constant power and remote
+            # status.
+            cap if cap in _HOOD_CAPS else exclude_when(cap, cooktop.is_empty_legacy_hood_slot)
+            for cap in _unique(
+                [
+                    *ignored.IGNORED,
+                    *common.UNIVERSAL,
+                    common.POWER_GENERIC,
+                    _OPTIONS_POWER,
+                    _BURNER_LIST_POWER,
+                    # /mode/vs/0 options-array boards.
+                    _OPTIONS_MODE,
+                    cooktop.LEGACY_RADIANT_MODE,
+                    cooktop.LEGACY_HOOD_POWER,
+                    cooktop.LEGACY_HOOD_MODE,
+                    cooktop.DIAGNOSIS,
+                    cooktop.COOKTOP_CONNECTED,
+                    # /cooktop/status/vs/0 burnerList boards.
+                    range_caps.COOKTOP_STATUS,
+                    range_caps.COOKTOP_SPEC,
+                    range_caps.COOKTOP_SAFETY,
+                    range_caps.PROBE_STATUS,
+                    cooktop.PAIRED_HOOD_STATUS,
+                    common.FIRMWARE_UPDATE,
+                    common.ALARMS,
+                    common.KIDS_LOCK_VS_FALLBACK,
+                    # Empty ({}) on the only cooktop that reports it, a Dacor
+                    # DTI36P876BB (issue #621), so there is no state to model.
+                    Capability(href="/operational/state/vs/0"),
+                    # registry.PROBE_HREFS is global, so every registry carries
+                    # these (issue #301).
+                    common.FILE_LIST,
+                    common.FILE_TRANSFER,
+                ]
+            )
+        ]
     ),
 )

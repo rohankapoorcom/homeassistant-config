@@ -8,8 +8,9 @@ paths, so this module translates it to the `{href: rep}` shape
 
 Pure: no I/O, no Home Assistant. Two mechanical rules carry the translation
 -- a field takes the `x.com.samsung.da.` prefix, a resource maps onto the
-canonical href its fields belong in -- and everything else is a table row,
-so a family that disagrees costs a row rather than a branch.
+canonical href its fields belong in -- and everything else is a table row.
+The table is shared by every appliance; a device type that keeps a resource
+elsewhere costs an override row rather than a table of its own.
 """
 
 from __future__ import annotations
@@ -17,7 +18,10 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any
+
+from .registry.capabilities.oven import is_lcd_ov_wall_16k
 
 # The prefix every OCF-side field carries and no 8888-side field does.
 PREFIX = "x.com.samsung.da."
@@ -59,9 +63,6 @@ class Resource:
     joined: frozenset[str] = frozenset()
 
 
-# Every family serves its own identity here -- it is how the family is told
-# apart in the first place -- so this row is the one thing an unmapped
-# family can still be read with.
 INFORMATION = Resource(
     endpoint="information",
     wrapper="Information",
@@ -69,80 +70,13 @@ INFORMATION = Resource(
     rename={"modelID": "modelNum", "serialNumber": "serialNum"},
 )
 
-# What an unmapped family is read with: identity only, so it sets up the way
-# an unrecognized DTLS device does rather than borrowing another family's
-# field map.
-IDENTITY: tuple[Resource, ...] = (INFORMATION,)
-
-# TP6X_WW6500 (EU), the one 8888 appliance measured end to end. `Mode` is
-# /course/vs/0, not /mode/vs/0 (which this firmware 404s).
-TP6X_WASHER: tuple[Resource, ...] = (
-    Resource(
-        endpoint="operation",
-        wrapper="Operation",
-        href="/operational/state/vs/0",
-        # The OCF side keeps power and the child lock on their own hrefs.
-        fan_out={"power": "/power/vs/0", "kidsLock": "/kidslock/vs/0"},
-    ),
-    Resource(
-        endpoint="mode",
-        wrapper="Mode",
-        href="/course/vs/0",
-        start_only=frozenset({"Course"}),
-    ),
-    Resource(
-        endpoint="washer",
-        wrapper="Washer",
-        href="/washer/vs/0",
-        start_only=frozenset({"waterTemperature", "rinseCycles", "spinLevel"}),
-    ),
-    Resource(
-        endpoint="configuration",
-        wrapper="Configuration",
-        href="/remotectrl/vs/0",
-    ),
-    INFORMATION,
-    Resource(endpoint="diagnosis", wrapper="Diagnosis", href="/diagnosis/vs/0"),
-    Resource(endpoint="alarms", wrapper="Alarms", href="/alarms/vs/0", as_items=True),
-)
-
-
-# TP6X_RAC_16K (issue #563), read from a diagnostics dump. The fields are the
-# ones the ARTIK051 boards serve over CoAP, so each resource lands on that
-# generation's href: Wind is /airflow/vs/0, not /wind/strength/vs/0. The
-# transport routes writes to this family's measured legacy RAC endpoints.
-TP6X_RAC: tuple[Resource, ...] = (
-    Resource(endpoint="operation", wrapper="Operation", href="/power/vs/0"),
-    Resource(endpoint="mode", wrapper="Mode", href="/mode/vs/0"),
-    Resource(
-        endpoint="temperatures",
-        wrapper="Temperatures",
-        href="/temperatures/vs/0",
-        as_items=True,
-        numeric=frozenset({"desired"}),
-    ),
-    Resource(
-        endpoint="wind",
-        wrapper="Wind",
-        href="/airflow/vs/0",
-        numeric=frozenset({"speedLevel"}),
-    ),
-    Resource(
-        endpoint="configuration",
-        wrapper="Configuration",
-        href="/configuration/vs/0",
-    ),
-    INFORMATION,
-    Resource(endpoint="diagnosis", wrapper="Diagnosis", href="/diagnosis/vs/0"),
-    Resource(endpoint="alarms", wrapper="Alarms", href="/alarms/vs/0", as_items=True),
-)
-
-
-# LCD_OV_WALL_16K (issue #572, NV51K777OS Flex Duo), read from a diagnostics
-# dump. The fields are the TP2X_DA-KS-WALLOVEN's CoAP vocabulary, so each
-# resource lands on that board's href. Writes follow the washer's aggregate
-# PUT and are not yet confirmed on this family.
-LCD_OV_WALL: tuple[Resource, ...] = (
+# Where each resource lands on the OCF side. The wrapper names are one
+# vocabulary on every 8888 appliance on record, and each field goes where the
+# CoAP boards keep it: power and the child lock on their own hrefs, the rest
+# of Operation on the operational state. A field this table doesn't name
+# translates mechanically, so a device type nobody has mapped still reads
+# whole rather than as identity alone.
+RESOURCES: tuple[Resource, ...] = (
     Resource(
         endpoint="operation",
         wrapper="Operation",
@@ -156,7 +90,17 @@ LCD_OV_WALL: tuple[Resource, ...] = (
         href="/mode/vs/0",
         joined=frozenset({"supportedModes"}),
     ),
+    Resource(
+        endpoint="washer",
+        wrapper="Washer",
+        href="/washer/vs/0",
+        start_only=frozenset({"waterTemperature", "rinseCycles", "spinLevel"}),
+    ),
     Resource(endpoint="oven", wrapper="Oven", href="/oven/vs/0"),
+    # The DONGLE_0281 fridge's rapid-cool flag (#698), where the CoAP fridges
+    # keep it. The endpoint follows the other wrappers' lowercase spelling;
+    # neither it nor a write is confirmed on hardware yet.
+    Resource(endpoint="fridge", wrapper="Fridge", href="/refrigeration/vs/0"),
     Resource(
         endpoint="temperatures",
         wrapper="Temperatures",
@@ -165,74 +109,192 @@ LCD_OV_WALL: tuple[Resource, ...] = (
         numeric=frozenset({"desired"}),
     ),
     Resource(endpoint="doors", wrapper="Doors", href="/doors/vs/0", as_items=True),
+    # The ARTIK051 ACs' href: Wind is /airflow/vs/0, not /wind/strength/vs/0.
     Resource(
-        endpoint="configuration",
-        wrapper="Configuration",
-        href="/remotectrl/vs/0",
+        endpoint="wind",
+        wrapper="Wind",
+        href="/airflow/vs/0",
+        numeric=frozenset({"speedLevel"}),
     ),
+    Resource(endpoint="configuration", wrapper="Configuration", href="/remotectrl/vs/0"),
     INFORMATION,
     Resource(endpoint="diagnosis", wrapper="Diagnosis", href="/diagnosis/vs/0"),
     Resource(endpoint="alarms", wrapper="Alarms", href="/alarms/vs/0", as_items=True),
+    # The TP6X_VTL_16K purifier's readings (#608), in the CoAP purifiers'
+    # shapes; its sensors name their reading list `values`, not `value`.
+    Resource(
+        endpoint="sensors",
+        wrapper="Sensors",
+        href="/sensors/vs/0",
+        as_items=True,
+        rename={"values": "value"},
+    ),
+    Resource(endpoint="consumables", wrapper="Consumables", href="/consumable/vs/0", as_items=True),
 )
 
+# A washer's or dryer's Mode is its cycle (`Course_XX`), which CoAP laundry
+# serves as /course/vs/0 and the TP6X_WW6500 takes only with a start. The
+# DV80M8214AW's start behavior is unmeasured (#646), so it is held the same way.
+_LAUNDRY = (
+    Resource(
+        endpoint="mode",
+        wrapper="Mode",
+        href="/course/vs/0",
+        start_only=frozenset({"Course"}),
+    ),
+)
 
-# Keyed by the appliance's own `description` (/devices/0/information's,
-# e.g. 'TP6X_WASHER'), less any trailing capacity (`_16K`), so one row covers
-# every size of a model line. A family not listed here is read with IDENTITY.
-FAMILIES: dict[str, tuple[Resource, ...]] = {
-    "TP6X_WASHER": TP6X_WASHER,
-    "TP6X_RAC": TP6X_RAC,
-    "LCD_OV_WALL": LCD_OV_WALL,
+# A Configuration that holds only the region, as on the ARTIK051 ACs'
+# /configuration/vs/0 (#563). On /remotectrl/vs/0 it would read as Remote
+# Control off and block every write.
+_REGION_CONFIGURATION = (
+    Resource(endpoint="configuration", wrapper="Configuration", href="/configuration/vs/0"),
+)
+
+# Resources a device type keeps somewhere else, keyed by the `type` its own
+# record reports.
+_BY_TYPE: dict[str, tuple[Resource, ...]] = {
+    "Washer": _LAUNDRY,
+    "Dryer": _LAUNDRY,
+    "Air_Conditioner": _REGION_CONFIGURATION,
+    "Air_Purifier": _REGION_CONFIGURATION,  # TP6X_VTL_16K (#608)
+    "Refrigerator": _REGION_CONFIGURATION,  # DONGLE_0281 (#698)
 }
+
+
+_FLEXDRY_IMMEDIATE = (
+    Resource(endpoint="mode", wrapper="Mode", href="/course/vs/0"),
+    Resource(endpoint="washer", wrapper="Washer", href="/washer/vs/0"),
+)
+# A TP6X_DRYER DV80M8214AW accepted a lone dry level or time without applying
+# it, and ran with both when they came in the start body, settings before
+# Operation (#890). FlexDry takes them at once and keeps its own row above.
+_TP6X_DRYER_AT_START = (
+    Resource(
+        endpoint="washer",
+        wrapper="Washer",
+        href="/washer/vs/0",
+        start_only=frozenset({"dryLevel", "dryTime"}),
+    ),
+)
+_BY_FAMILY: dict[str, tuple[Resource, ...]] = {
+    "TP6X_DRYER_DRUM": _FLEXDRY_IMMEDIATE,
+    "TP6X_DRYER_TOPLOAD": _FLEXDRY_IMMEDIATE,
+    "TP6X_DRYER": _TP6X_DRYER_AT_START,
+}
+
+# Families whose start body carries its settings ahead of Operation, in the
+# order their start was tested in (#890).
+SETTINGS_BEFORE_OPERATION = frozenset({"TP6X_DRYER"})
+
+
+@cache
+def table_for(device_type: str | None, family: str | None = None) -> tuple[Resource, ...]:
+    """The resource table for an appliance reporting `device_type`."""
+    overrides = {resource.wrapper: resource for resource in _BY_TYPE.get(device_type or "", ())}
+    overrides.update(
+        {resource.wrapper: resource for resource in _BY_FAMILY.get(family_key(family), ())}
+    )
+    return tuple(overrides.get(resource.wrapper, resource) for resource in RESOURCES)
+
 
 _CAPACITY = re.compile(r"_\d+K$")
 
 
-def _family_key(family: str | None) -> str:
-    return _CAPACITY.sub("", family or "")
+def family_key(family: str | None) -> str:
+    """A family as the per-family tables key it: without a capacity suffix
+    (`_16K`) or the WW9000HE's per-unit "(...)" one (#635)."""
+    return _CAPACITY.sub("", (family or "").split("(", 1)[0])
 
 
-# Families whose `supportedModes` is one static list on every cavity, divider
-# in or out, mapped to the lower cavity's modes, which that list never names.
-# On the NV51K777OS (#572), cooks started at the panel ran as
-# UpperConvectionBake and LowerConvectionBake with the divider in; the other
-# two Lower modes are the reporter's reading of the panel.
-_LOWER_CAVITY_MODES: dict[str, tuple[str, ...]] = {
-    "LCD_OV_WALL": ("LowerBake", "LowerConvectionBake", "LowerConvectionRoast"),
-}
+# A divided oven's cavities, told apart by what each slot reports for itself:
+# the lower one's record extends the board's description with `_DIV`
+# (`LCD_OV_WALL_16K_DIV`, #572), and the upper one's modes name `Upper` ones.
+# A `_DIV` slot reporting no modes is not a cavity; the NW9300MD has one
+# beside its microwave (#681).
+_LOWER_SUFFIX = "_DIV"
+_UPPER_PREFIX = "Upper"
+_LOWER_PREFIX = "Lower"
+CAVITY_UPPER = "upper"
+CAVITY_LOWER = "lower"
+
+# The NV51K7770S (#572) repeats its upper list: LowerConvectionBake was
+# captured, while Bake and Convection Roast are the reporter's reading
+# of the panel. Healthycook1-4 are inferred from its UpperHealthycook1-4
+# and the NW9300MD's own lower list (#681).
+_ASSUMED_LOWER_MODES = (
+    "LowerBake",
+    "LowerConvectionBake",
+    "LowerConvectionRoast",
+    "LowerHealthycook1",
+    "LowerHealthycook2",
+    "LowerHealthycook3",
+    "LowerHealthycook4",
+)
 
 _IDLE_MODE = "NoOperation"
 
 
-def has_cavities(family: str | None) -> bool:
-    return _family_key(family) in _LOWER_CAVITY_MODES
-
-
-def with_cavity_modes(
-    family: str | None, bodies: dict[str, Any], index: int, divided: bool | None
-) -> dict[str, Any]:
-    """`bodies` with `Mode.supportedModes` narrowed to what this cavity can
-    run: Upper modes on device 0 with the divider in, unprefixed ones with
-    it out, the family's Lower modes on device 1 and none with the divider
-    out. Device 0's is left as reported while the divider state is unknown.
-    The mode the cavity reports is always kept, so a running cook still
-    reads as one of its options."""
-    lower = _LOWER_CAVITY_MODES.get(_family_key(family))
+def _supported_modes(bodies: Mapping[str, Any]) -> list[str]:
     mode = bodies.get("Mode")
-    if lower is None or not isinstance(mode, Mapping):
+    supported = _split_joined(mode.get("supportedModes")) if isinstance(mode, Mapping) else None
+    return [m for m in supported if isinstance(m, str)] if isinstance(supported, list) else []
+
+
+def cavity_role(record: Mapping[str, Any]) -> str | None:
+    """CAVITY_UPPER or CAVITY_LOWER for a slot of a divided oven, from its
+    own record, or None for anything else."""
+    supported = _supported_modes(record)
+    if not supported:
+        return None
+    description = record.get("description")
+    if isinstance(description, str) and description.endswith(_LOWER_SUFFIX):
+        return CAVITY_LOWER
+    if any(m.startswith(_UPPER_PREFIX) for m in supported):
+        return CAVITY_UPPER
+    return None
+
+
+def is_disconnected(record: Mapping[str, Any]) -> bool:
+    """Whether a listed record says it is not connected. The NW9300MD's
+    `/devices` lists its lower cavity with the divider out too, and only that
+    record's own `connected` turns false (#681)."""
+    connected = record.get("connected")
+    if isinstance(connected, str):
+        return connected.strip().lower() in ("false", "off")
+    return connected is False
+
+
+def divider_in(devices: list) -> bool:
+    """Whether `/devices` lists a connected lower cavity: the NV51K777OS
+    lists one only while the divider is in (#572), the NW9300MD lists it
+    disconnected otherwise (#681)."""
+    return any(
+        isinstance(d, Mapping) and cavity_role(d) == CAVITY_LOWER and not is_disconnected(d)
+        for d in devices
+    )
+
+
+def with_cavity_modes(bodies: dict[str, Any], lower: bool, divided: bool | None) -> dict[str, Any]:
+    """`bodies` with `Mode.supportedModes` narrowed to what this cavity can
+    run: Upper modes on the upper cavity with the divider in, unprefixed ones
+    with it out, Lower modes on the lower cavity and none with the divider
+    out. The upper cavity's is left as reported while the divider state is
+    unknown. The mode the cavity reports is always kept, so a running cook
+    still reads as one of its options."""
+    mode = bodies.get("Mode")
+    if not isinstance(mode, Mapping) or not isinstance(mode.get("supportedModes"), list):
         return bodies
-    supported = _split_joined(mode.get("supportedModes"))
-    if not isinstance(supported, list):
-        return bodies
-    supported = [m for m in supported if isinstance(m, str)]
-    if index:
-        modes = [_IDLE_MODE] if divided is False else [_IDLE_MODE, *lower]
+    supported = _supported_modes(bodies)
+    if lower:
+        own = [m for m in supported if m.startswith(_LOWER_PREFIX)]
+        modes = [_IDLE_MODE] if divided is False else [_IDLE_MODE, *(own or _ASSUMED_LOWER_MODES)]
     elif divided is None:
         return bodies
     elif divided:
-        modes = [m for m in supported if m == _IDLE_MODE or m.startswith("Upper")]
+        modes = [m for m in supported if m == _IDLE_MODE or m.startswith(_UPPER_PREFIX)]
     else:
-        modes = [m for m in supported if not m.startswith(("Upper", "Lower"))]
+        modes = [m for m in supported if not m.startswith((_UPPER_PREFIX, _LOWER_PREFIX))]
     current = mode.get("modes")
     for name in current if isinstance(current, list) else ():
         if isinstance(name, str) and name not in modes:
@@ -240,13 +302,25 @@ def with_cavity_modes(
     return {**bodies, "Mode": {**mode, "supportedModes": [",".join(modes)]}}
 
 
-def table_for(family: str | None) -> tuple[Resource, ...]:
-    """The envelope table for `family`, or IDENTITY when it is unmapped."""
-    return FAMILIES.get(_family_key(family), IDENTITY)
+# Record types that stand in for a missing `deviceSubType`. The DONGLE_0281
+# fridge (#698), DONGLE_DRY dryer (#761) and DONGLE_WM washer (#762) report
+# only their record's `type`. Other types stay out: a hood slot's record says
+# `Cooktop` (#676), and as a subtype that would outrank the board token that
+# types it.
+_RECORD_TYPE_AS_SUBTYPE = frozenset({"Dryer", "Refrigerator", "Washer"})
 
 
-def is_mapped(family: str | None) -> bool:
-    return _family_key(family) in FAMILIES
+def with_record_type(bodies: Mapping[str, Any], device_type: str | None) -> dict[str, Any]:
+    """`bodies` with the record's own `type` as its Information's
+    `deviceSubType`, which registry routing reads, when it names none."""
+    information = bodies.get("Information")
+    if (
+        device_type not in _RECORD_TYPE_AS_SUBTYPE
+        or not isinstance(information, Mapping)
+        or information.get("deviceSubType")
+    ):
+        return dict(bodies)
+    return {**bodies, "Information": {**information, "deviceSubType": device_type}}
 
 
 def unmapped_wrappers(bodies: Mapping[str, Any], table: tuple[Resource, ...]) -> list[str]:
@@ -346,15 +420,28 @@ def to_resources(bodies: Mapping[str, Any], table: tuple[Resource, ...]) -> dict
     return out
 
 
-# Where cycle_select reads a washer's course-table id to pick its labels.
+# Where cycle_select reads a washer's or dryer's course-table id to pick labels.
 COURSE_TABLE_HREF = "/st/washercourse/vs/0"
+DRYER_COURSE_TABLE_HREF = "/st/dryercourse/vs/0"
 _COURSE_TABLE_FIELD = PREFIX + "st.courseTable"
 
-# This family serves no /st/washercourse/vs/0, so its table is declared per
-# family. TP6X_WASHER is Table_00: a dial walk through all 14 panel positions
-# on a WW6500 matched the existing washer_cycle_table_00 catalog on 13 codes,
-# and the fourteenth (0x6C) is Denim by elimination.
-FAMILY_COURSE_TABLES: dict[str, str] = {"TP6X_WASHER": "Table_00"}
+# These legacy families do not serve their course-table resource, so the href
+# and table are declared per family. TP6X_WASHER is Table_00: a dial walk
+# through all 14 panel positions on a WW6500 matched the catalog on 13 codes;
+# 0x6C is Denim by elimination. The WW9000HE's 22 codes, named by its owner
+# (#635), share none with Table_00, so they join it. FlexDry's Table_00
+# assignments are provisional: its bridge reports course codes but no table id
+# (issue #649). On a TP6X_DRYER DV80M8214AW the owner read all 14 panel names
+# against their codes (#888): 11 match Table_00, and 92/B4/95 join it.
+FAMILY_COURSE_TABLES: dict[str, tuple[str, str]] = {
+    "TP6X_WASHER": (COURSE_TABLE_HREF, "Table_00"),
+    "WW9000HE": (COURSE_TABLE_HREF, "Table_00"),
+    "TP6X_DRYER": (DRYER_COURSE_TABLE_HREF, "Table_00"),
+    "TP6X_DRYER_DRUM": (DRYER_COURSE_TABLE_HREF, "Table_00"),
+    "TP6X_DRYER_TOPLOAD": (DRYER_COURSE_TABLE_HREF, "Table_00"),
+}
+
+FLEXDRY_FAMILIES = frozenset({"TP6X_DRYER_DRUM", "TP6X_DRYER_TOPLOAD"})
 
 
 # Where model_allows_power_on_off reads whether remote power on/off works.
@@ -370,9 +457,8 @@ _SETINFO_FAMILIES = frozenset({"TP6X_WASHER"})
 
 def model_settings(family: str | None, bodies: Mapping[str, Any]) -> dict[str, dict]:
     """A `/wm/setinfo/vs/0` rep carrying the power on/off flag this family
-    states in Information.modelID, which CoAP boards serve as a resource of
-    its own; empty when the model id doesn't carry it, or for a family
-    outside the laundry ones.
+    states in Information.modelID, or a confirmed model-specific override.
+    CoAP boards serve this flag as a resource of its own.
 
     The third `|` field of modelID is a hex feature string. Samsung's own
     washer plugin reads remote power control from bit 0 of the byte at
@@ -380,10 +466,22 @@ def model_settings(family: str | None, bodies: Mapping[str, Any]) -> dict[str, d
     whose byte is 00: `Operation.power = Off` answers
     `400 Control fail, <Operation.power=Off>` and the washer stays on.
     """
-    if _family_key(family) not in _SETINFO_FAMILIES:
-        return {}
     info = bodies.get("Information")
-    model_id = info.get("modelID") if isinstance(info, Mapping) else None
+    if not isinstance(info, Mapping):
+        return {}
+    model_id = info.get("modelID")
+    # Power writes are accepted and do nothing on this board: on both of the
+    # NV51K7770S's cavities (#664, #572) and on the NW9300MD combo's oven
+    # (#681). Every NW9300MD slot reports CombiOven; its microwave's power
+    # is untested and keeps its switch.
+    subtype = info.get("deviceSubType")
+    combo_oven = subtype == "CombiOven" and not any(
+        m.startswith("MicroWave") for m in _supported_modes(bodies)
+    )
+    if is_lcd_ov_wall_16k(model_id) and (subtype == "WallOven" or combo_oven):
+        return {SETINFO_HREF: {_POWER_ON_OFF_FIELD: "false"}}
+    if family_key(family) not in _SETINFO_FAMILIES:
+        return {}
     if not isinstance(model_id, str):
         return {}
     parts = model_id.split("|")
@@ -396,13 +494,57 @@ def model_settings(family: str | None, bodies: Mapping[str, Any]) -> dict[str, d
     return {SETINFO_HREF: {_POWER_ON_OFF_FIELD: "true" if flags & 1 else "false"}}
 
 
-def course_table(family: str) -> dict[str, dict]:
-    """A `/st/washercourse/vs/0` rep for `family`; empty (raw course codes)
-    for a family nobody has walked the dial on."""
-    table = FAMILY_COURSE_TABLES.get(family)
-    if not table:
+def course_table(family: str | None) -> dict[str, dict]:
+    """A course-table rep for `family`; empty (raw course codes) for a family
+    nobody has walked the dial on."""
+    course_table = FAMILY_COURSE_TABLES.get(family_key(family))
+    if not course_table:
         return {}
-    return {COURSE_TABLE_HREF: {_COURSE_TABLE_FIELD: table}}
+    href, table = course_table
+    return {href: {_COURSE_TABLE_FIELD: table}}
+
+
+def is_flexdry_family(family: str | None) -> bool:
+    """Whether this family is one of the two FlexDry sections."""
+    return family_key(family) in FLEXDRY_FAMILIES
+
+
+# Every slot on a bridge shares one panel, so one unit. The TP6X_OV combo's
+# oven labels its Temperatures "Celsius" whatever the panel shows: preheating
+# to 350 F it read 350 "Celsius" (#674). Device 0 labels its own right.
+def with_panel_unit(bodies: dict[str, Any], main_bodies: Mapping[str, Any]) -> dict[str, Any]:
+    """A sibling's `bodies` with its Temperatures in the main unit's unit;
+    unchanged until the main unit has been read."""
+    unit = _first_unit(main_bodies)
+    temperatures = bodies.get("Temperatures")
+    if unit is None or not isinstance(temperatures, list):
+        return bodies
+    relabeled = [{**t, "unit": unit} if isinstance(t, dict) else t for t in temperatures]
+    return {**bodies, "Temperatures": relabeled}
+
+
+def _first_unit(bodies: Mapping[str, Any]) -> str | None:
+    temperatures = bodies.get("Temperatures")
+    first = temperatures[0] if isinstance(temperatures, list) and temperatures else None
+    unit = first.get("unit") if isinstance(first, dict) else None
+    return unit if isinstance(unit, str) else None
+
+
+# Where the CoAP boards take a clock sync (range.RANGE_CLOCK_SYNC). Some 8888
+# bridges serve it unlisted at /devices/0/configuration/time, which answers a
+# GET with `{}` and a 404 where it is not served; an NQ70M6650DS's panel took
+# the time from it with Smart Control off (#674), though the clock kept
+# flashing until a key was pressed.
+CLOCK_HREF = "/configuration/vs/0"
+CLOCK_ENDPOINT = "configuration/time"
+_CLOCK_FIELD = PREFIX + "currentTime"
+
+
+def clock_write(href: str, body: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The CLOCK_ENDPOINT body for a clock sync, or None for any other write."""
+    if href != CLOCK_HREF or set(body) != {_CLOCK_FIELD}:
+        return None
+    return {"Time": {"currentTime": body[_CLOCK_FIELD]}}
 
 
 def _bare(name: str) -> str:
@@ -585,6 +727,15 @@ def add_staged(aggregate: Mapping[str, Any], staged: Mapping[StagedKey, Any]) ->
             fields[name] = value
         else:
             fields[name] = [*fields.get(name, []), value]
+    return {"Device": device}
+
+
+def operation_last(aggregate: Mapping[str, Any]) -> dict[str, Any]:
+    """`aggregate` with its Operation after every other wrapper."""
+    device = dict(aggregate.get("Device") or {})
+    operation = device.pop("Operation", None)
+    if operation is not None:
+        device["Operation"] = operation
     return {"Device": device}
 
 

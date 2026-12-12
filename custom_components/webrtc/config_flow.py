@@ -11,22 +11,30 @@ from homeassistant.const import CONF_URL, CONF_USERNAME, CONF_PASSWORD
 from . import DOMAIN, utils
 
 
+# links for the user step description (hassfest does not allow URLs inside translations)
+USER_PLACEHOLDERS = {
+    "go2rtc_url": "https://github.com/AlexxIT/go2rtc",
+    "go2rtc_addon_url": "https://github.com/AlexxIT/go2rtc#go2rtc-home-assistant-add-on",
+    "frigate_url": "https://docs.frigate.video/",
+    "local_url": "http://localhost:1984",
+}
+
+
 class FlowHandler(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         # check if only one integration instance
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
 
-        # check if we support this arch
-        if not utils.get_arch():
-            return self.async_abort(
-                reason="arch",
-                description_placeholders={"uname": str(platform.uname())},
-            )
-
         if user_input is not None:
             url = user_input.get(CONF_URL)
             if not url:
+                # Only a locally managed binary requires a supported architecture.
+                if not utils.get_arch() and not await utils.check_go2rtc(self.hass):
+                    return self.async_abort(
+                        reason="arch",
+                        description_placeholders={"uname": str(platform.uname())},
+                    )
                 # create config file first time
                 config = self.hass.config.path("go2rtc.yaml")
                 if not os.path.isfile(config):
@@ -42,6 +50,7 @@ class FlowHandler(ConfigFlow, domain=DOMAIN):
                         }
                     ),
                     errors={"base": "connect"},
+                    description_placeholders=USER_PLACEHOLDERS,
                 )
 
             return self.async_create_entry(title="WebRTC Camera", data=user_input)
@@ -64,6 +73,7 @@ class FlowHandler(ConfigFlow, domain=DOMAIN):
                     vol.Optional(CONF_URL, default=url): cv.string,
                 }
             ),
+            description_placeholders=USER_PLACEHOLDERS,
         )
 
     async def async_step_config(self, user_input: dict = None):

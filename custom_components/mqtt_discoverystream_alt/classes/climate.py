@@ -3,6 +3,7 @@
 import logging
 
 from homeassistant.components.climate import (
+    ATTR_HVAC_MODE,
     PRESET_NONE,
     SERVICE_SET_FAN_MODE,
     SERVICE_SET_HUMIDITY,
@@ -15,7 +16,6 @@ from homeassistant.components.climate import (
     ClimateEntityStateAttribute,
 )
 from homeassistant.components.mqtt.climate import (  # pylint: disable=home-assistant-component-root-import
-    ATTR_HVAC_MODE,
     CONF_ACTION_TOPIC,
     CONF_CURRENT_HUMIDITY_TOPIC,
     CONF_CURRENT_TEMP_TOPIC,
@@ -43,10 +43,9 @@ from homeassistant.components.mqtt.climate import (  # pylint: disable=home-assi
     CONF_TEMP_MIN,
     CONF_TEMP_STATE_TOPIC,
     CONF_TEMP_STEP,
+    CONF_TEMPERATURE_UNIT,
 )
-from homeassistant.components.mqtt.const import (  # pylint: disable=home-assistant-component-root-import
-    CONF_STATE_TOPIC,
-)
+from homeassistant.components.mqtt.const import CONF_STATE_TOPIC  # pylint: disable=home-assistant-component-root-import
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_SUPPORTED_FEATURES,
@@ -70,7 +69,7 @@ from ..const import (
     COMMAND_TEMPERATURE,
 )
 from ..helpers.base_entity import DiscoveryEntity
-from ..utils import EntityInfo, add_config_command, build_topic
+from ..utils import EntityInfo, add_config_command, build_topic, get_temperature_unit
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -167,7 +166,6 @@ class DiscoveryItem(DiscoveryEntity):
             config[CONF_CURRENT_HUMIDITY_TOPIC] = build_topic(
                 ClimateEntityStateAttribute.CURRENT_HUMIDITY
             )
-
         if (
             attributes[ATTR_SUPPORTED_FEATURES]
             & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
@@ -183,6 +181,8 @@ class DiscoveryItem(DiscoveryEntity):
             config[CONF_TEMP_HIGH_STATE_TOPIC] = build_topic(
                 ClimateEntityStateAttribute.TARGET_TEMP_HIGH
             )
+        if ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT in attributes:
+            config[CONF_TEMPERATURE_UNIT] = get_temperature_unit(self._hass, attributes)
 
     async def async_publish_state(self, new_state, mybase):
         """Publish the state for a climate."""
@@ -190,11 +190,6 @@ class DiscoveryItem(DiscoveryEntity):
             new_state,
             mybase,
             ClimateEntityStateAttribute.HVAC_ACTION,
-        )
-        await self.async_publish_attribute_if_exists(
-            new_state,
-            mybase,
-            ClimateEntityStateAttribute.CURRENT_TEMPERATURE,
         )
         await self.async_publish_attribute_if_exists(
             new_state,
@@ -208,6 +203,9 @@ class DiscoveryItem(DiscoveryEntity):
         )
         await self.async_publish_attribute_if_exists(
             new_state, mybase, ClimateEntityStateAttribute.PRESET_MODE
+        )
+        await self.async_publish_attribute_if_exists(
+            new_state, mybase, ClimateEntityStateAttribute.CURRENT_TEMPERATURE
         )
         await self.async_publish_attribute_if_exists(
             new_state, mybase, ClimateEntityStateAttribute.TARGET_TEMPERATURE

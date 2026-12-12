@@ -61,6 +61,18 @@
       "door_open": {
         "name": "Deur"
       },
+      "door_1_open": {
+        "name": "Deur 1"
+      },
+      "door_2_open": {
+        "name": "Deur 2"
+      },
+      "door_3_open": {
+        "name": "Deur 3"
+      },
+      "door_4_open": {
+        "name": "Deur 4"
+      },
       "filter_blockage": {
         "name": "Filterverstopping"
       },
@@ -81,9 +93,6 @@
       },
       "paired_hood_power": {
         "name": "Gekoppelde afzuigkap actief"
-      },
-      "periodic_air_sensing": {
-        "name": "Periodieke luchtmeting"
       },
       "pouring": {
         "name": "Schenken"
@@ -151,8 +160,71 @@
       "divider": {
         "name": "Scheidingswand"
       },
+      "reservoir_open": {
+        "name": "Waterreservoir"
+      },
       "wrinkle_prevent_active": {
         "name": "Kreukpreventie actief"
+      },
+      "cooktop_sync_control": {
+        "name": "Gesynchroniseerde bediening"
+      },
+      "cooktop_paused": {
+        "name": "Gepauzeerd"
+      },
+      "booster_heater": {
+        "name": "Bijverwarming"
+      },
+      "bluetooth_pairing": {
+        "name": "Bluetooth-koppeling"
+      },
+      "rear_speakers": {
+        "name": "Achterspeakers"
+      },
+      "woofer_connection": {
+        "name": "Woofer-verbinding"
+      },
+      "bluetooth_speaker": {
+        "name": "Bluetooth-luidspreker"
+      },
+      "ip_control": {
+        "name": "IP-bediening"
+      },
+      "lamp": {
+        "name": "Lamp"
+      },
+      "energy_saving": {
+        "name": "Energiebesparing"
+      },
+      "mop_attached": {
+        "name": "Dweil bevestigd"
+      },
+      "dust_bag_full": {
+        "name": "Stofzak van station vol"
+      },
+      "dock_filter": {
+        "name": "Stationfilter"
+      },
+      "motor_filter": {
+        "name": "Motorfilter"
+      },
+      "do_not_disturb": {
+        "name": "Niet storen"
+      },
+      "clean_water_tank": {
+        "name": "Schoonwatertank"
+      },
+      "dirty_water_tank": {
+        "name": "Vuilwatertank"
+      },
+      "station_water_leak": {
+        "name": "Waterlek station"
+      },
+      "uv_sterilization": {
+        "name": "UV-sterilisatie"
+      },
+      "energy_saving_active": {
+        "name": "Energiebesparing actief"
       }
     },
     "button": {
@@ -203,6 +275,21 @@
       },
       "start_cooking": {
         "name": "Bereiding starten"
+      },
+      "pair_bluetooth": {
+        "name": "Bluetooth koppelen"
+      },
+      "ambient_mode": {
+        "name": "Ambient-modus"
+      },
+      "screen_off": {
+        "name": "Scherm uit"
+      },
+      "empty_dust_bin": {
+        "name": "Stofbak legen"
+      },
+      "find_robot": {
+        "name": "Robot zoeken"
       }
     },
     "climate": {
@@ -245,6 +332,7 @@
         "state_attributes": {
           "preset_mode": {
             "state": {
+              "auto": "Automatisch",
               "smart": "Slim",
               "max": "Max",
               "mid": "Gemiddeld",
@@ -258,6 +346,15 @@
     "light": {
       "lamp": {
         "name": "Lamp"
+      },
+      "ambient_light": {
+        "name": "Sfeerverlichting"
+      },
+      "paired_hood_light": {
+        "name": "Verlichting gekoppelde afzuigkap"
+      },
+      "drum_light": {
+        "name": "Trommellicht"
       }
     },
     "number": {
@@ -270,6 +367,12 @@
       "dispense_capacity": {
         "name": "Schenkhoeveelheid"
       },
+      "freezer_setpoint": {
+        "name": "Vriezer instelpunt"
+      },
+      "fridge_setpoint": {
+        "name": "Koelkast instelpunt"
+      },
       "good_sleep": {
         "name": "Good Sleep"
       },
@@ -278,6 +381,12 @@
       },
       "oven_setpoint": {
         "name": "Instelpunt"
+      },
+      "food_probe_target": {
+        "name": "Doeltemperatuur voedselsonde"
+      },
+      "paired_hood_shutoff_timer": {
+        "name": "Uitschakeltimer gekoppelde afzuigkap"
       },
       "sensing_interval": {
         "name": "AI Purify-interval"
@@ -288,6 +397,9 @@
       "sound_volume": {
         "name": "Geluidsvolume"
       },
+      "speaker_volume": {
+        "name": "Luidsprekervolume"
+      },
       "target_humidity": {
         "name": "Doelvochtigheid"
       },
@@ -296,9 +408,91 @@
       },
       "zone_target_temperature": {
         "name": "Doeltemperatuur zone"
+      },
+      "audio_sync": {
+        "name": "Audiosynchronisatie"
+      },
+      "bass": {
+        "name": "Bas"
+      },
+      "channel_level_center": {
+        "name": "Centerniveau"
+      },
+      "channel_level_front_top": {
+        "name": "Topniveau voor"
+      },
+      "channel_level_rear": {
+        "name": "Rear-niveau"
+      },
+      "channel_level_rear_side": {
+        "name": "Zijniveau achter"
+      },
+      "channel_level_rear_top": {
+        "name": "Topniveau achter"
+      },
+      "channel_level_side": {
+        "name": "Zijniveau"
+      },
+      "channel_level_wide": {
+        "name": "Wide-niveau"
+      },
+      "eq_band_1": {
+        "name": "EQ 150 Hz"
+      },
+      "eq_band_2": {
+        "name": "EQ 300 Hz"
+      },
+      "eq_band_3": {
+        "name": "EQ 600 Hz"
+      },
+      "eq_band_4": {
+        "name": "EQ 1.2 kHz"
+      },
+      "eq_band_5": {
+        "name": "EQ 2.5 kHz"
+      },
+      "eq_band_6": {
+        "name": "EQ 5 kHz"
+      },
+      "eq_band_7": {
+        "name": "EQ 10 kHz"
+      },
+      "treble": {
+        "name": "Hoge tonen"
+      },
+      "woofer_level": {
+        "name": "Wooferniveau"
       }
     },
     "select": {
+      "north_flap": {
+        "name": "Lamel noord",
+        "state": {
+          "stop": "Vast",
+          "vertical": "Zwaaien"
+        }
+      },
+      "east_flap": {
+        "name": "Lamel oost",
+        "state": {
+          "stop": "Vast",
+          "vertical": "Zwaaien"
+        }
+      },
+      "south_flap": {
+        "name": "Lamel zuid",
+        "state": {
+          "stop": "Vast",
+          "vertical": "Zwaaien"
+        }
+      },
+      "west_flap": {
+        "name": "Lamel west",
+        "state": {
+          "stop": "Vast",
+          "vertical": "Zwaaien"
+        }
+      },
       "welcome_lighting_proximity": {
         "name": "Nabijheidsniveau welkomstverlichting",
         "state": {
@@ -413,6 +607,32 @@
           "87": "Alleen spoelen"
         }
       },
+      "dishwasher_cycle_dw8700b": {
+        "name": "Programma",
+        "state": {
+          "80": "Delicaat",
+          "83": "Normaal",
+          "84": "Intensief",
+          "86": "Express 60",
+          "90": "Zelfreiniging",
+          "0e": "AI Wash",
+          "07": "Voorspoelen",
+          "8d": "Potten en pannen",
+          "8e": "Kunststof",
+          "8f": "Babyverzorging",
+          "82": "Auto",
+          "8a": "Eco",
+          "a7": "Intensief",
+          "a8": "Express",
+          "8c": "Extra stil",
+          "88": "Zelfreiniging",
+          "85": "Delicaat",
+          "0c": "Express",
+          "0d": "Zelfreiniging",
+          "87": "Alleen spoelen",
+          "01": "Voorspoelen"
+        }
+      },
       "dispense_type": {
         "name": "Type dispenser"
       },
@@ -451,7 +671,16 @@
           "7f": "Tijdprogramma",
           "98": "Snel drogen 35",
           "eb": "Fijne was",
-          "b6": "Synthetisch"
+          "b6": "Synthetisch",
+          "94": "Handdoeken",
+          "a1": "Kreukvrij",
+          "ad": "Overhemden/blouses",
+          "ae": "Ondergoed",
+          "af": "Truien",
+          "b0": "Accessoires",
+          "92": "Luchtverfrissing",
+          "b4": "Outdoorverzorging",
+          "95": "Tijdprogramma"
         }
       },
       "dryer_cycle_table_03": {
@@ -474,6 +703,7 @@
           "1a": "Wol",
           "1b": "Beddengoed",
           "1c": "Overhemden",
+          "43": "Overhemden",
           "1d": "Handdoeken",
           "1e": "Outdoor",
           "1f": "Gemengde was",
@@ -510,7 +740,10 @@
           "35": "Kreukvrij",
           "36": "Luchtdrogen",
           "3e": "Kleine lading",
-          "2e": "Eco Normaal"
+          "2e": "Eco Normaal",
+          "42": "Opfrissen",
+          "44": "Snel drogen",
+          "47": "Huisdierverzorging drogen"
         }
       },
       "dryer_dry_level": {
@@ -522,6 +755,17 @@
           "normal": "Normaal",
           "more": "Meer",
           "very": "Zeer"
+        }
+      },
+      "drying_temperature": {
+        "name": "Temperatuur",
+        "state": {
+          "none": "Geen warmte",
+          "extra_low": "Extra laag",
+          "low": "Laag",
+          "medium_low": "Middel-laag",
+          "medium": "Middel",
+          "high": "Hoog"
         }
       },
       "favorite_capacity": {
@@ -562,7 +806,15 @@
           "cv_fdr_soft_freezer": "Zachtvriezer",
           "fconvert_freezer": "Vriezen",
           "fconvert_fridge": "Koelen",
-          "fconvert_off": "Uit"
+          "fconvert_off": "Uit",
+          "cv_ttype_freezer": "Vriezer",
+          "cv_ttype_soft_freezer": "Zachtvriezer",
+          "cv_ttype_chill": "Koelen op laag",
+          "cv_ttype_cool": "Koel",
+          "cv_ttype_ferment": "Fermenteren",
+          "cv_ttype_kimchi_warm": "Kimchi, zwak",
+          "cv_ttype_kimchi_normal": "Kimchi",
+          "cv_ttype_kimchi_cold": "Kimchi, sterk"
         }
       },
       "heated_dry": {
@@ -644,7 +896,21 @@
           "steam_roast": "Stoombraden",
           "upper_steam_bake": "Stoombakken (boven)",
           "descale": "Ontkalken",
-          "drain": "Water aftappen"
+          "drain": "Water aftappen",
+          "healthycook1": "Gezond koken 1",
+          "healthycook2": "Gezond koken 2",
+          "healthycook3": "Gezond koken 3",
+          "healthycook4": "Gezond koken 4",
+          "healthycook5": "Gezond koken 5",
+          "healthycook6": "Gezond koken 6",
+          "upper_healthycook1": "Gezond koken 1 (boven)",
+          "upper_healthycook2": "Gezond koken 2 (boven)",
+          "upper_healthycook3": "Gezond koken 3 (boven)",
+          "upper_healthycook4": "Gezond koken 4 (boven)",
+          "lower_healthycook1": "Gezond koken 1 (onder)",
+          "lower_healthycook2": "Gezond koken 2 (onder)",
+          "lower_healthycook3": "Gezond koken 3 (onder)",
+          "lower_healthycook4": "Gezond koken 4 (onder)"
         }
       },
       "operating_mode": {
@@ -775,6 +1041,9 @@
           "mute": "Stil"
         }
       },
+      "sound_tone": {
+        "name": "Geluidstoon"
+      },
       "energy_saving_mode": {
         "name": "Energiebesparingsmodus"
       },
@@ -821,6 +1090,30 @@
         "name": "Programma",
         "state": {
           "01": "Normaal",
+          "11": "Wol",
+          "19": "Spoelen + centrifugeren",
+          "1b": "Koken",
+          "1e": "Kids",
+          "1f": "Elke dag",
+          "2c": "Synthetisch",
+          "2f": "Katoen",
+          "30": "Jeans",
+          "31": "Donkere kleding",
+          "33": "Eco trommelreiniging",
+          "34": "Super ecowash",
+          "35": "Outdoor Care",
+          "37": "Babykleding",
+          "3a": "Beddengoed",
+          "3b": "Centrifugeren",
+          "3e": "Optimal Wash",
+          "3f": "Strijken eco katoen",
+          "41": "Tuinieren",
+          "42": "Sport",
+          "43": "Hygiëne",
+          "47": "Super Speed",
+          "48": "Delicaat",
+          "50": "Katoen drogen",
+          "51": "Synthetisch drogen",
           "55": "Witte was",
           "57": "Self Clean+",
           "5b": "Katoen",
@@ -846,7 +1139,23 @@
           "75": "Fijne was",
           "77": "Strijkvrij",
           "78": "Snelle was",
+          "91": "Self Clean",
+          "94": "Handdoeken",
+          "9c": "Intensief",
+          "9d": "Spoelen + centrifugeren",
+          "9e": "Strijkvrij",
+          "9f": "Snelle was",
+          "a2": "Fijne was",
+          "a3": "Sportkleding",
+          "a5": "Beddengoed",
+          "a9": "Hygiëne",
+          "aa": "Witte was",
+          "ab": "Eco koud",
+          "b1": "Self Clean+",
           "ba": "Afpompen/centrifugeren",
+          "bd": "Automatisch optimaal wassen",
+          "c7": "Eco trommelreiniging",
+          "ca": "Air Wash",
           "d0": "Katoen",
           "d1": "Eco katoen",
           "d2": "Synthetisch",
@@ -859,7 +1168,9 @@
           "da": "Super Eco",
           "db": "Super Speed",
           "dc": "15' Snelle was",
-          "e4": "Anti-allergie"
+          "e3": "Dagelijkse was",
+          "e4": "Anti-allergie",
+          "e7": "Snel wassen+drogen"
         }
       },
       "washer_cycle_table_02": {
@@ -972,7 +1283,14 @@
           "5f": "Alleen centrifugeren",
           "63": "Power Steam",
           "67": "Stoom anti-allergie",
-          "68": "Stoom volumineuze was"
+          "68": "Stoom volumineuze was",
+          "a1": "Normaal",
+          "a7": "Productverzorging",
+          "a9": "Tide Pod koud",
+          "ad": "AI OptiWash+drogen",
+          "59": "Strijkvrij",
+          "a8": "Tijdprogramma",
+          "aa": "Luchtdrogen"
         }
       },
       "washer_dry_level": {
@@ -985,7 +1303,12 @@
           "180": "3 uur",
           "240": "4 uur",
           "none": "Uit",
-          "cupboard": "Kastdroog"
+          "cupboard": "Kastdroog",
+          "damp": "Vochtig",
+          "less": "Minder",
+          "normal": "Normaal",
+          "more": "Meer",
+          "very": "Zeer"
         }
       },
       "zone_mode": {
@@ -1035,6 +1358,13 @@
           "smart": "Slim",
           "high": "Hoog",
           "low": "Laag"
+        }
+      },
+      "always_on_display_mode": {
+        "name": "Modus altijd-aan-scherm",
+        "state": {
+          "always": "Altijd",
+          "scheduled": "Gepland"
         }
       },
       "ventilation_mode": {
@@ -1117,6 +1447,132 @@
           "low": "Laag",
           "high": "Hoog"
         }
+      },
+      "ambient_light_color": {
+        "name": "Kleur van de sfeerverlichting",
+        "state": {
+          "natural": "Natuurlijk",
+          "cool": "Koel",
+          "warm": "Warm"
+        }
+      },
+      "audio_prompt_language": {
+        "name": "Taal van spraakmeldingen",
+        "state": {
+          "eng": "Engels",
+          "deu": "Duits",
+          "fra": "Frans",
+          "kor": "Koreaans",
+          "spa": "Spaans",
+          "eng_uk": "Engels (VK)",
+          "ita": "Italiaans"
+        }
+      },
+      "tv_remote": {
+        "name": "Tv-afstandsbediening",
+        "state": {
+          "tv_remote_all": "Alle afstandsbedieningen",
+          "tv_remote_off": "Uit",
+          "tv_remote_samsung": "Alleen Samsung-afstandsbedieningen"
+        }
+      },
+      "equalizer": {
+        "name": "Equalizer",
+        "state": {
+          "none": "Geen",
+          "pop": "Pop",
+          "jazz": "Jazz",
+          "classic": "Klassiek",
+          "custom": "Aangepast"
+        }
+      },
+      "dryer_temperature": {
+        "name": "Temperatuur",
+        "state": {
+          "none": "Geen",
+          "extra_low": "Extra laag",
+          "low": "Laag",
+          "medium_low": "Gemiddeld / Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "cleaning_mode": {
+        "name": "Reinigingsmodus",
+        "state": {
+          "auto": "Auto",
+          "part": "Plaatselijk",
+          "repeat": "Herhalen",
+          "manual": "Handmatig",
+          "stop": "Stop",
+          "map": "Kaart",
+          "spot": "Plaatselijk",
+          "area": "Kamer",
+          "object": "Object"
+        }
+      },
+      "robot_sound": {
+        "name": "Geluid",
+        "state": {
+          "soundeffect": "Geluidseffecten",
+          "mute": "Gedempt",
+          "voice": "Stem",
+          "voicefeed": "Stem"
+        }
+      },
+      "smart_ventilate_mode": {
+        "name": "Modus voor slim ventileren",
+        "state": {
+          "sensing": "Alleen detecteren",
+          "alarm": "Meldingen ontvangen",
+          "airpurify": "Stil ventileren"
+        }
+      },
+      "picture_mode": {
+        "name": "Beeldmodus"
+      },
+      "rear_speaker_position": {
+        "name": "Plaatsing achterluidsprekers",
+        "state": {
+          "front": "Voor",
+          "rear": "Achter"
+        }
+      },
+      "open_app": {
+        "name": "App openen"
+      },
+      "cleaning_method": {
+        "name": "Reinigingsmethode",
+        "state": {
+          "vacuum": "Zuigen",
+          "mop": "Dweilen",
+          "atonce": "Zuigen en dweilen",
+          "mopaftervacuum": "Dweilen na zuigen"
+        }
+      },
+      "water_level": {
+        "name": "Waterniveau",
+        "state": {
+          "veryhigh": "Zeer hoog",
+          "high": "Hoog",
+          "med": "Gemiddeld",
+          "low": "Laag",
+          "verylow": "Zeer laag"
+        }
+      },
+      "cleaning_option": {
+        "name": "Reinigingsoptie",
+        "state": {
+          "daily": "Dagelijks",
+          "intensive": "Intensief",
+          "light": "Licht"
+        }
+      },
+      "vertical_angle": {
+        "name": "Verticale lamelhoek"
+      },
+      "horizontal_angle": {
+        "name": "Horizontale lamelhoek"
       }
     },
     "sensor": {
@@ -1156,9 +1612,6 @@
       "auto_ventilation_action": {
         "name": "Actie automatische ventilatie"
       },
-      "automatic_ventilation_state": {
-        "name": "Status automatische ventilatie"
-      },
       "battery": {
         "name": "Batterij"
       },
@@ -1182,6 +1635,20 @@
         "state": {
           "observe": "Push (observeren)",
           "poll": "Polling"
+        }
+      },
+      "last_response": {
+        "name": "Laatste antwoord"
+      },
+      "filter_activity": {
+        "name": "Filteractiviteit",
+        "state": {
+          "none": "Inactief",
+          "filtering": "Filteren",
+          "bypassing": "Omzeilen",
+          "waiting": "Wachten",
+          "stopping": "Stoppen",
+          "sensing": "Detecteren"
         }
       },
       "cooktop_running_state": {
@@ -1296,6 +1763,12 @@
       "drum_clean_last_cleaned": {
         "name": "Trommel laatst gereinigd"
       },
+      "combo_dry_clean_cycles_remaining": {
+        "name": "Trommelreiniging (drogen) over"
+      },
+      "combo_dry_clean_last_cleaned": {
+        "name": "Trommel laatst gereinigd (drogen)"
+      },
       "quick_wash": {
         "name": "Snelwas",
         "state": {
@@ -1408,13 +1881,35 @@
         "name": "Werkingsduur"
       },
       "oven_state": {
-        "name": "Status ovenruimte"
+        "name": "Status ovenruimte",
+        "state": {
+          "ready": "Gereed",
+          "preheat": "Voorverwarmen",
+          "cooking": "Bereiden",
+          "finish": "Voltooid"
+        }
       },
       "cavity_state": {
-        "name": "Status ovenruimte"
+        "name": "Status ovenruimte",
+        "state": {
+          "ready": "Gereed",
+          "preheat": "Voorverwarmen",
+          "cooking": "Bereiden",
+          "finish": "Voltooid"
+        }
       },
       "power_level": {
         "name": "Vermogensniveau"
+      },
+      "paired_hood_fan_setting": {
+        "name": "Ventilatorstand gekoppelde afzuigkap",
+        "state": {
+          "off": "Uit",
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog",
+          "boost": "Boost"
+        }
       },
       "paired_hood_fan_speed": {
         "name": "Ventilatorsnelheid gekoppelde afzuigkap"
@@ -1424,6 +1919,12 @@
       },
       "paired_hood_model": {
         "name": "Model gekoppelde afzuigkap"
+      },
+      "paired_hood_shutoff_timer_set": {
+        "name": "Ingestelde uitschakeltimer gekoppelde afzuigkap"
+      },
+      "paired_hood_shutoff_timer_state": {
+        "name": "Status uitschakeltimer gekoppelde afzuigkap"
       },
       "power_energy_kwh": {
         "name": "Energieverbruik"
@@ -1446,12 +1947,14 @@
           "idle": "Inactief",
           "delaywash": "Uitgestelde start",
           "weightsensing": "Beladingsdetectie",
+          "laundrysensing": "Wasgoeddetectie",
           "wash": "Wassen",
           "rinse": "Spoelen",
           "spin": "Centrifugeren",
           "finish": "Voltooid",
           "steaming": "Stomen",
           "airwashing": "Luchtreiniging",
+          "aidrying": "Drogen",
           "drying": "Drogen",
           "dryingwithdooropen": "Ventileren",
           "cooling": "Koelen",
@@ -1462,6 +1965,15 @@
       },
       "progress_percentage": {
         "name": "Voortgangspercentage"
+      },
+      "wash_progress_percentage": {
+        "name": "Voortgangspercentage wassen"
+      },
+      "dry_progress_percentage": {
+        "name": "Voortgangspercentage drogen"
+      },
+      "wash_remaining_minutes": {
+        "name": "Resterende wastijd"
       },
       "selfcheck_error": {
         "name": "Fout zelfcontrole"
@@ -1530,6 +2042,57 @@
       },
       "zone_temperature": {
         "name": "Zonetemperatuur"
+      },
+      "zone_water_law_offset": {
+        "name": "Verschuiving stooklijn zone"
+      },
+      "zone2_water_law_offset": {
+        "name": "Verschuiving stooklijn zone 2"
+      },
+      "fsv_outdoor_curve_cold_point": {
+        "name": "Stooklijn, koud buitentemperatuurpunt (FSV 2011)"
+      },
+      "fsv_outdoor_curve_warm_point": {
+        "name": "Stooklijn, warm buitentemperatuurpunt (FSV 2012)"
+      },
+      "fsv_water_law_1_cold_target": {
+        "name": "Stooklijn 1, doeltemperatuur bij koude buitentemperatuur (FSV 2021)"
+      },
+      "fsv_water_law_1_warm_target": {
+        "name": "Stooklijn 1, doeltemperatuur bij warme buitentemperatuur (FSV 2022)"
+      },
+      "fsv_water_law_2_cold_target": {
+        "name": "Stooklijn 2, doeltemperatuur bij koude buitentemperatuur (FSV 2031)"
+      },
+      "fsv_water_law_2_warm_target": {
+        "name": "Stooklijn 2, doeltemperatuur bij warme buitentemperatuur (FSV 2032)"
+      },
+      "fsv_dhw_temperature_maximum": {
+        "name": "Bovengrens doeltemperatuur warm tapwater (FSV 1051)"
+      },
+      "fsv_dhw_temperature_minimum": {
+        "name": "Ondergrens doeltemperatuur warm tapwater (FSV 1052)"
+      },
+      "fsv_dhw_application_mode": {
+        "name": "Bedrijfsmodus warm tapwater (FSV 3011)"
+      },
+      "fsv_heating_dhw_priority": {
+        "name": "Prioriteit verwarming en warm tapwater (FSV 4011)"
+      },
+      "fsv_heating_dhw_changeover_temperature": {
+        "name": "Buitentemperatuur voor prioriteitswissel verwarming/warm tapwater (FSV 4012)"
+      },
+      "fsv_backup_heater_application": {
+        "name": "Gebruik bijverwarming (FSV 4021)"
+      },
+      "fsv_heating_outlet_temperature_maximum": {
+        "name": "Bovengrens aanvoertemperatuur verwarming (FSV 1031)"
+      },
+      "fsv_heating_outlet_temperature_minimum": {
+        "name": "Ondergrens aanvoertemperatuur verwarming (FSV 1032)"
+      },
+      "fsv_zone_control_application": {
+        "name": "Zoneregeling (FSV 4061)"
       },
       "zone2_temperature": {
         "name": "Temperatuur zone 2"
@@ -1608,6 +2171,239 @@
       },
       "auto_changeover_heat_secondary_offset": {
         "name": "Automatisch omschakelen secundaire offset verwarmen"
+      },
+      "cooktop_device_type": {
+        "name": "Apparaattypecode"
+      },
+      "cooktop_flex_coil": {
+        "name": "Flexspoelcode"
+      },
+      "main_timer_set": {
+        "name": "Instelling hoofdtimer"
+      },
+      "burner_pan_size": {
+        "name": "Pangrootte kookzone {number}"
+      },
+      "cooktop_timer_remaining": {
+        "name": "Resterende timertijd"
+      },
+      "cooktop_timer_status": {
+        "name": "Timerstatus"
+      },
+      "cooktop_ring_size": {
+        "name": "Grootte kookzone {number}",
+        "state": {
+          "idle": "Inactief",
+          "single": "Enkel",
+          "dual": "Dubbel",
+          "triple": "Drievoudig"
+        }
+      },
+      "heat_generated_kwh": {
+        "name": "Opgewekte warmte"
+      },
+      "cycle_flow_temperature": {
+        "name": "Aanvoertemperatuur (cyclus)"
+      },
+      "cycle_return_temperature": {
+        "name": "Retourtemperatuur (cyclus)"
+      },
+      "cycle_flow_rate": {
+        "name": "Debiet (cyclus)"
+      },
+      "cycle_pump_speed": {
+        "name": "Pompsnelheid (cyclus)"
+      },
+      "compressor_frequency": {
+        "name": "Compressorfrequentie"
+      },
+      "compressor_target_frequency": {
+        "name": "Doelfrequentie compressor"
+      },
+      "discharge_temperature": {
+        "name": "Persgastemperatuur"
+      },
+      "evaporator_saturation_temperature": {
+        "name": "Verzadigingstemperatuur verdamper"
+      },
+      "suction_temperature": {
+        "name": "Zuiggastemperatuur"
+      },
+      "cycle_updated": {
+        "name": "Cyclusgegevens bijgewerkt"
+      },
+      "three_way_valve": {
+        "name": "Driewegklep"
+      },
+      "current_eq_mode": {
+        "name": "Huidige EQ-modus"
+      },
+      "installation_type": {
+        "name": "Installatietype"
+      },
+      "bluetooth_connection_type": {
+        "name": "Bluetooth-verbindingstype"
+      },
+      "audio_codec": {
+        "name": "Audiocodec"
+      },
+      "micom_version": {
+        "name": "Micom-versie"
+      },
+      "network_connection": {
+        "name": "Verbinding",
+        "state": {
+          "ethernet": "Ethernet",
+          "wifi": "Wi-Fi"
+        }
+      },
+      "sound_from": {
+        "name": "Geluid van"
+      },
+      "speaker_status": {
+        "name": "Luidsprekerstatus"
+      },
+      "wifi_signal": {
+        "name": "Wifi-signaal"
+      },
+      "robot_status": {
+        "name": "Robotstatus",
+        "state": {
+          "cleaning": "Reinigen",
+          "point": "Plaatselijk reinigen",
+          "homing": "Terug naar basis",
+          "charging": "Opladen",
+          "idle": "Inactief",
+          "pause": "Gepauzeerd",
+          "alarm": "Alarm",
+          "reserve": "Gepland",
+          "poweroff": "Uitgeschakeld",
+          "charged": "Opgeladen"
+        }
+      },
+      "robot_movement": {
+        "name": "Beweging"
+      },
+      "robot_last_clean_start": {
+        "name": "Laatste reiniging gestart"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Duur van laatste reiniging"
+      },
+      "robot_last_clean_cells": {
+        "name": "Gereinigde cellen laatste reiniging"
+      },
+      "robot_last_clean_type": {
+        "name": "Type laatste reiniging"
+      },
+      "robot_last_clean_suction": {
+        "name": "Zuigkracht laatste reiniging"
+      },
+      "robot_last_clean_error": {
+        "name": "Fout laatste reiniging"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Taal van spraakfeedback"
+      },
+      "robot_speaker_level": {
+        "name": "Luidsprekerniveau"
+      },
+      "oven_setpoint": {
+        "name": "Instelpunt"
+      },
+      "air_sensing_interval": {
+        "name": "Interval luchtmeting"
+      },
+      "range_hood_pm10_air_quality": {
+        "name": "PM10 luchtkwaliteit",
+        "state": {
+          "good": "Goed",
+          "normal": "Normaal",
+          "poor": "Slecht",
+          "very_poor": "Zeer slecht",
+          "processing": "Bezig met verwerken"
+        }
+      },
+      "range_hood_pm25_air_quality": {
+        "name": "PM2.5 luchtkwaliteit",
+        "state": {
+          "good": "Goed",
+          "normal": "Normaal",
+          "poor": "Slecht",
+          "very_poor": "Zeer slecht",
+          "processing": "Bezig met verwerken"
+        }
+      },
+      "range_hood_pm1_air_quality": {
+        "name": "PM1.0 luchtkwaliteit",
+        "state": {
+          "good": "Goed",
+          "normal": "Normaal",
+          "poor": "Slecht",
+          "very_poor": "Zeer slecht",
+          "processing": "Bezig met verwerken"
+        }
+      },
+      "range_hood_last_air_sensing_level": {
+        "name": "Laatste luchtmeetniveau",
+        "state": {
+          "good": "Goed",
+          "normal": "Normaal",
+          "poor": "Slecht",
+          "very_poor": "Zeer slecht"
+        }
+      },
+      "range_hood_clean_level": {
+        "name": "Reinigingsniveau",
+        "state": {
+          "good": "Goed",
+          "normal": "Normaal",
+          "poor": "Slecht",
+          "very_poor": "Zeer slecht"
+        }
+      },
+      "illuminance": {
+        "name": "Verlichtingssterkte"
+      },
+      "channel": {
+        "name": "Kanaal"
+      },
+      "now_showing": {
+        "name": "Speelt nu"
+      },
+      "cast_session": {
+        "name": "Cast-sessie"
+      },
+      "cast_item": {
+        "name": "Cast-item"
+      },
+      "battery_health": {
+        "name": "Batterijconditie"
+      },
+      "deodorization_filter_usage": {
+        "name": "Gebruik geurfilter"
+      },
+      "deodorization_filter_status": {
+        "name": "Status geurfilter",
+        "state": {
+          "normal": "Normaal",
+          "wash": "Reinigen",
+          "replace": "Vervangen"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Gebruik stofopvangfilter"
+      },
+      "dust_collector_filter_status": {
+        "name": "Status stofopvangfilter",
+        "state": {
+          "normal": "Normaal",
+          "wash": "Reinigen",
+          "replace": "Vervangen"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "Type UV-sterilisatie"
       }
     },
     "switch": {
@@ -1755,6 +2551,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light_follows_power": {
+        "name": "Sfeerverlichting volgt voeding"
+      },
       "led_night_light": {
         "name": "Nachtverlichting deur-LED"
       },
@@ -1775,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Voorwas"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Snelvriezen"
@@ -1799,6 +2601,9 @@
       },
       "storm_wash": {
         "name": "Storm Wash+"
+      },
+      "vacation_mode": {
+        "name": "Vakantiemodus"
       },
       "welcome_lighting": {
         "name": "Welkomstverlichting"
@@ -1826,6 +2631,12 @@
       },
       "indicator_light": {
         "name": "Indicatorlampje"
+      },
+      "always_on_display": {
+        "name": "Altijd-aan-scherm"
+      },
+      "bluetooth_discoverable": {
+        "name": "Bluetooth zichtbaar"
       },
       "windfree": {
         "name": "Wind-Free modus"
@@ -1857,11 +2668,68 @@
       "speed_booster": {
         "name": "Speed Booster"
       },
+      "hi_temp_wash": {
+        "name": "Wassen op hoge temperatuur"
+      },
+      "zone_booster": {
+        "name": "Zonebooster"
+      },
       "damp_alert": {
         "name": "Waarschuwing vochtige was"
       },
+      "stay_connect": {
+        "name": "Verbonden blijven"
+      },
       "extra_rinse": {
         "name": "Extra spoelen"
+      },
+      "active_voice_amplifier": {
+        "name": "Active Voice Amplifier"
+      },
+      "audio_prompt": {
+        "name": "Spraakmeldingen"
+      },
+      "auto_power_down": {
+        "name": "Automatisch uitschakelen"
+      },
+      "auto_update": {
+        "name": "Automatisch updaten"
+      },
+      "bass_boost": {
+        "name": "Basversterking"
+      },
+      "night_mode": {
+        "name": "Nachtmodus"
+      },
+      "pass_through": {
+        "name": "Pass-through"
+      },
+      "q_symphony": {
+        "name": "Q-Symphony"
+      },
+      "spacefit_sound": {
+        "name": "SpaceFit Sound"
+      },
+      "voice_amplifier": {
+        "name": "Stemversterker"
+      },
+      "repeated_cleaning": {
+        "name": "Reiniging herhalen"
+      },
+      "buzzer_sound": {
+        "name": "Zoemergeluid"
+      },
+      "smart_ventilate": {
+        "name": "Slim ventileren"
+      },
+      "hood_do_not_disturb": {
+        "name": "Niet storen"
+      },
+      "robot_lighting": {
+        "name": "Verlichting"
+      },
+      "ai_energy_mode": {
+        "name": "AI-energiemodus"
       }
     },
     "time": {
@@ -1895,13 +2763,50 @@
       "sensing_skip_end": {
         "name": "Einde AI Purify meting overslaan"
       },
+      "always_on_display_start": {
+        "name": "Start altijd-aan-scherm"
+      },
+      "always_on_display_end": {
+        "name": "Einde altijd-aan-scherm"
+      },
       "sensing_skip_start": {
         "name": "Start AI Purify meting overslaan"
+      },
+      "hood_do_not_disturb_start": {
+        "name": "Begin niet storen"
+      },
+      "hood_do_not_disturb_end": {
+        "name": "Einde niet storen"
       }
     },
     "water_heater": {
       "dhw": {
         "name": "Warm water"
+      }
+    },
+    "vacuum": {
+      "robot_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "state": {
+              "normal": "Normaal",
+              "turbo": "Turbo",
+              "quiet": "Stil",
+              "extra_quiet": "Extra stil",
+              "ultra_quiet": "Ultrastil"
+            }
+          }
+        }
+      }
+    },
+    "remote": {
+      "remote": {
+        "name": "Afstandsbediening"
+      }
+    },
+    "notify": {
+      "notification": {
+        "name": "Meldingen"
       }
     }
   },
@@ -1940,6 +2845,16 @@
         "title": "Dit apparaat gebruikt waarschijnlijk een pre-shared key",
         "description": "{host} heeft het automatische certificaat geweigerd, en de onversleutelde beveiligingsgegevens geven aan dat het zich in plaats daarvan met een pre-shared key authenticeert. LocalThings kan die sleutel niet zelf verkrijgen, dus importeer er een die je al hebt. Er wordt ook een AC14K_M-CA-certificaat aangeboden, maar er is nog geen apparaat gemeld dat het automatische certificaat weigerde en dat wel accepteerde.\n\nApparaten met een pre-shared key proberen we nog te begrijpen, en je loopt er waarschijnlijk tegen problemen aan. Ons plan, wat we tot nu toe hebben ontdekt en een plek om feedback te geven staan in [issue #435]({issue_url}).",
         "menu_options": {
+          "psk_owner": "Een owner-pre-shared key importeren",
+          "psk_peer": "Een peer-pre-shared key importeren",
+          "fallback_ca": "Een AC14K_M-CA-certificaat proberen"
+        }
+      },
+      "credential_timeout": {
+        "title": "Apparaat reageert niet meer",
+        "description": "{host} antwoordde op de poort van zijn lokale API, maar reageerde tijdens de certificaathandshake niet meer, ook niet na een nieuwe poging. Sommige apparaten doen dat wanneer ze een pre-shared key gebruiken in plaats van een certificaat. Andere houden nog een oude verbinding vast, die een herstart van het apparaat vrijgeeft. Heb je het apparaat net herstart, probeer het dan opnieuw. Importeer anders een pre-shared key die je al hebt: LocalThings kan die niet zelf verkrijgen. Er wordt ook een AC14K_M-CA-certificaat aangeboden, maar er is nog geen apparaat gemeld dat het automatische certificaat negeerde en dat wel accepteerde.\n\nApparaten met een pre-shared key proberen we nog te begrijpen, en je loopt er waarschijnlijk tegen problemen aan. Ons plan, wat we tot nu toe hebben ontdekt en een plek om feedback te geven staan in [issue #435]({issue_url}).",
+        "menu_options": {
+          "retry_probe": "Opnieuw proberen",
           "psk_owner": "Een owner-pre-shared key importeren",
           "psk_peer": "Een peer-pre-shared key importeren",
           "fallback_ca": "Een AC14K_M-CA-certificaat proberen"
@@ -2015,14 +2930,23 @@
         "data": {
           "device_token": "Apparaattoken (leeg laten om er een aan te vragen)"
         }
+      },
+      "non_appliance_stack": {
+        "title": "Geen apparaat gevonden achter dit adres",
+        "description": "{host} antwoordde, maar alleen met een OCF-hulpdienst, niet met de eigen dienst van het apparaat. Samsung-apparaten draaien deze hulpdienst naast hun eigen dienst, en sommige laten in slaapstand of stand-by alleen de hulpdienst antwoorden. LocalThings heeft naar de eigen dienst van het apparaat gezocht en die niet gevonden. Meestal betekent dat een van deze dingen:\n\n- **Het apparaat staat in slaapstand of stand-by.** Wek het: zet de tv of soundbar aan, of raak het scherm of bedieningspaneel van het apparaat aan. Probeer het daarna binnen een minuut opnieuw.\n- **Home Assistant ziet het detectieverkeer van het apparaat niet.** Het moet in hetzelfde subnet en VLAN zitten. Een Home Assistant-container op een Docker-bridgenetwerk telt niet: gebruik hostnetwerk of een macvlan-netwerk.\n\nEen pre-shared key helpt hier niet. De hulpdienst weigert elke inloggegevens, dus de installatie moet eerst de eigen dienst van het apparaat bereiken.",
+        "menu_options": {
+          "retry_probe": "Opnieuw proberen",
+          "user": "Ander adres invoeren"
+        }
       }
     },
     "error": {
       "no_response": "Geen reactie van dat IP-adres — er kwam niets terug op enige poort in het bereik van de lokale API van het apparaat (UDP 49152-49160). Controleer of het IP-adres klopt, of het apparaat aanstaat en op hetzelfde netwerk zit als Home Assistant, en of geen firewall het UDP-verkeer ernaartoe blokkeert.",
       "ports_closed": "Dat IP-adres is bereikbaar, maar weigerde actief elke poort in het bereik van de lokale API (UDP 49152-49160) en gaf geen enkele reactie op het ontdekkingskanaal. Het is hoogstwaarschijnlijk geen Samsung-apparaat, of een apparaat waarop de lokale API niet is ingeschakeld.",
       "no_dtls_server": "De poorten in het bereik van de lokale API zijn bereikbaar op dat adres, maar niets daar beantwoordde een DTLS-handshake. Controleer of het IP-adres bij het apparaat hoort en niet bij een ander apparaat in je netwerk.",
+      "exec_memory_denied": "Home Assistant mag geen uitvoerbaar geheugen aanmaken, dat de DTLS-bibliotheek nodig heeft voor haar callbacks, dus er kon zelfs geen handshake beginnen. Dit is een instelling op de Home Assistant-host, geen probleem met het apparaat. Zet bij een systemd-installatie MemoryDenyWriteExecute=no in de service-unit van Home Assistant (of verwijder de regel) en herstart de dienst. De SELinux-instelling deny_execmem en geharde kernels kunnen hetzelfde veroorzaken. Het Home Assistant-logboek bevat de exacte fout.",
       "appliance_no_dtls": "Dat adres is van een Samsung-apparaat — het heeft zich via het onversleutelde ontdekkingskanaal geïdentificeerd als {model} en {port} als zijn beveiligde poort opgegeven — maar daar is nooit een DTLS-handshake voltooid. Het adres is niet het probleem. Controleer of Afstandsbediening of een vergelijkbare instelling op het bedieningspaneel van het apparaat is uitgeschakeld, en bekijk het Home Assistant-logboek voor de exacte fout.",
-      "non_appliance_stack": "Er antwoordde iets op dat IP-adres, maar het meldde zich als een OCF-dienst die geen apparaat is. Sommige Samsung-apparaten draaien er een naast hun eigen dienst, en LocalThings vindt het apparaat daarachter alleen als Home Assistant in hetzelfde netwerksegment zit. Zet Home Assistant en het apparaat in hetzelfde subnet en VLAN en probeer het opnieuw.",
+      "non_appliance_stack": "Er antwoordde iets op dat IP-adres, maar alleen een OCF-hulpdienst, niet de eigen dienst van het apparaat. Staat het apparaat in slaapstand of stand-by, wek het dan en probeer het opnieuw. Anders moet Home Assistant in hetzelfde subnet en VLAN als het apparaat zitten, en niet op een Docker-bridgenetwerk.",
       "multiple_appliances": "Op dat IP-adres antwoordt meer dan één Samsung-apparaat, en LocalThings kan nog niet tussen ze kiezen. Meld het in de issuetracker van LocalThings en voeg het Home Assistant-logboek toe.",
       "handshake_timeout": "Het apparaat antwoordde op zijn lokale API-poort, maar voltooide de DTLS-handshake ook na een nieuwe poging niet. Probeer het opnieuw. Blijft het mislukken, dan maakt een herstart van het apparaat de verbindingen vrij die het nog vasthoudt; de exacte fout staat in het Home Assistant-logboek.",
       "cert_rejected": "Het apparaat heeft het certificaat geweigerd. Het CA-certificaat en de sleutel zijn waarschijnlijk niet van de AC14K_M-CA die dit apparaat vertrouwt, of ze horen niet bij elkaar. Het Home Assistant-logboek bevat de precieze alert die het apparaat stuurde.",
@@ -2034,6 +2958,7 @@
       "handshake_failed": "Het apparaat weigerde de DTLS-handshake om een reden die niets met het certificaat te maken heeft, hoogstwaarschijnlijk een protocol- of cipher-mismatch. Het Home Assistant-logboek bevat de precieze alert die het stuurde.",
       "cloud_unreachable": "Kon de cloudgateway van Samsung niet bereiken om de UUID op te halen die nodig is om het certificaat van dit apparaat aan te maken. Controleer de internettoegang van Home Assistant en probeer het opnieuw.",
       "unexpected_response": "Verbinding met het apparaat is gelukt, maar het gaf geen bruikbare apparaatbeschrijving terug. Mogelijk is het geen apparaat dat deze integratie ondersteunt. Het Home Assistant-logboek bevat wat het stuurde.",
+      "tv_in_standby": "De tv staat in stand-by. Zet hem aan en probeer het opnieuw.",
       "cannot_connect": "Kan geen verbinding maken met het apparaat. Controleer of het IP-adres klopt en of het apparaat aanstaat en met je netwerk is verbonden.",
       "invalid_ca": "Het CA-certificaat of de privésleutel kon niet worden geladen. Controleer of de PEM-inhoud juist is en of de sleutel bij het certificaat hoort.",
       "unknown": "Onverwachte fout. Raadpleeg de Home Assistant-logboeken voor meer informatie.",
@@ -2049,6 +2974,7 @@
       "already_in_progress": "De configuratie is al bezig",
       "reconfigure_successful": "Adres bijgewerkt",
       "no_entry_for_mac": "Geen enkel geconfigureerd apparaat bewaart dat MAC-adres",
+      "second_interface": "Een andere netwerkinterface van een geconfigureerd apparaat, dat nog steeds op zijn huidige adres antwoordt",
       "reauth_successful": "Het nieuwe apparaattoken werkt; het apparaat maakt opnieuw verbinding.",
       "reauth_unsupported": "Dit apparaat heeft hier geen inloggegevens om te vernieuwen. Reageert het niet meer, verwijder het dan en voeg het opnieuw toe."
     },
@@ -2062,19 +2988,28 @@
         "title": "LocalThings-opties",
         "menu_options": {
           "settings": "Apparaatinstellingen",
+          "subdevices": "Subapparaten",
           "cloud_courses": "Gedownloade programma's",
           "forget_learned_modes": "Onthouden modi vergeten",
-          "debug_write": "Foutopsporing: naar een resource schrijven"
+          "debug_write": "Foutopsporing: naar een resource schrijven",
+          "camera_casting": "Camera casten"
         }
       },
       "settings": {
         "title": "Apparaatinstellingen",
-        "description": "Sommige apparaten accepteren bepaalde schrijfbewerkingen (bijvoorbeeld de standaarddosering van wasmiddel of wasverzachter op een wasmachine), ook als ze melden dat de afstandsbediening is uitgeschakeld. LocalThings blokkeert standaard elke schrijfbewerking met een duidelijke foutmelding wanneer een apparaat meldt dat de afstandsbediening is uitgeschakeld, in plaats van het apparaat de opdracht stilzwijgend te laten weigeren. Schakel deze optie alleen in als je hebt bevestigd dat schrijfbewerkingen op dit apparaat echt werken wanneer de afstandsbediening is uitgeschakeld. Anders verruil je de duidelijke foutmelding voor een stille mislukking.\n\nDe geschatte eindtijd wordt bij elke poll opnieuw berekend op basis van de resterende tijd die het apparaat opgeeft, wat kan afwijken of met een minuut of wat worden bijgesteld tussen updates. Verhoog de minimale wijziging hieronder om de sensor op zijn laatst gerapporteerde waarde te houden totdat de schatting met minstens dat aantal minuten verandert, wat de ruis in geschiedenis/logboek vermindert. Zet op 0 om elke berekende wijziging te rapporteren.\n\nSommige modellen melden een modus die ze nooit als ondersteund opgeven: bijvoorbeeld een airco die in Quiet staat maar alleen Off/Sleep/Speed aanbiedt. LocalThings onthoudt elke zo waargenomen modus en blijft die aanbieden, zodat hij selecteerbaar blijft zodra het apparaat er minstens één keer in heeft gestaan. Schakel dit uit om alleen aan te bieden wat het apparaat opgeeft; gebruik \"Onthouden modi vergeten\" in het vorige scherm om te wissen wat al is onthouden. Een wasapparaat met uit de cloud gedownloade programma's krijgt hier een herinnering zodra het er een meldt die Home Assistant nog niet kan aanbieden -- sommige apparaten melden er een, ook als je het scherm \"Gedownloade programma's\" in de SmartThings-app zelf nooit hebt geopend. Zet dit uit om die herinnering te stoppen en al benoemde gedownloade programma's uit de programmalijst te verbergen; niets van wat al is ingesteld gaat verloren, en bij opnieuw inschakelen verschijnt het meteen weer.",
+        "description": "Sommige apparaten accepteren bepaalde schrijfbewerkingen (bijvoorbeeld de standaarddosering van wasmiddel of wasverzachter op een wasmachine), ook als ze melden dat de afstandsbediening is uitgeschakeld. LocalThings blokkeert standaard elke schrijfbewerking met een duidelijke foutmelding wanneer een apparaat meldt dat de afstandsbediening is uitgeschakeld, in plaats van het apparaat de opdracht stilzwijgend te laten weigeren. Schakel deze optie alleen in als je hebt bevestigd dat schrijfbewerkingen op dit apparaat echt werken wanneer de afstandsbediening is uitgeschakeld. Anders verruil je de duidelijke foutmelding voor een stille mislukking.\n\nDe geschatte eindtijd wordt berekend vanaf het moment dat elke meting van de resterende tijd binnenkomt: op de seconde bij apparaten die seconden melden, anders op de dichtstbijzijnde minuut. Een bijstelling kleiner dan ongeveer 5% van de resterende tijd wordt tegengehouden, hooguit tot de minimale wijziging hieronder, wat de ruis in geschiedenis/logboek vermindert. Zet op 0 om elke wijziging te rapporteren.\n\nSommige modellen melden een modus die ze nooit als ondersteund opgeven: bijvoorbeeld een airco die in Quiet staat maar alleen Off/Sleep/Speed aanbiedt. LocalThings onthoudt elke zo waargenomen modus en blijft die aanbieden, zodat hij selecteerbaar blijft zodra het apparaat er minstens één keer in heeft gestaan. Schakel dit uit om alleen aan te bieden wat het apparaat opgeeft; gebruik \"Onthouden modi vergeten\" in het vorige scherm om te wissen wat al is onthouden. Een wasapparaat met uit de cloud gedownloade programma's krijgt hier een herinnering zodra het er een meldt die Home Assistant nog niet kan aanbieden -- sommige apparaten melden er een, ook als je het scherm \"Gedownloade programma's\" in de SmartThings-app zelf nooit hebt geopend. Zet dit uit om die herinnering te stoppen en al benoemde gedownloade programma's uit de programmalijst te verbergen; niets van wat al is ingesteld gaat verloren, en bij opnieuw inschakelen verschijnt het meteen weer.",
         "data": {
           "bypass_remote_control_lock": "Schrijfbewerkingen toestaan wanneer afstandsbediening als uitgeschakeld wordt gemeld",
           "finish_time_hysteresis_minutes": "Geschatte eindtijd -- minimale wijziging (minuten)",
           "learn_device_modes": "Modi onthouden die het apparaat meldt maar niet als ondersteund opgeeft",
           "cloud_courses_enabled": "Gedownloade programma's aanbieden"
+        }
+      },
+      "subdevices": {
+        "title": "Subapparaten",
+        "description": "Sommige apparaten tonen meer dan één apparaat: elke binnenunit van een multi-splitsysteem, of elke ovenruimte van een dubbele oven. Andere melden een extra plek zonder echte hardware, die verschijnt als een dubbel of leeg apparaat. Vink elk subapparaat uit dat niet overeenkomt met iets aan je apparaat. Het apparaat wordt verwijderd en de integratie herlaadt zonder; vink het weer aan om het terug te halen.",
+        "data": {
+          "enabled_subdevices": "Deze subapparaten behouden"
         }
       },
       "forget_learned_modes": {
@@ -2105,7 +3040,7 @@
       },
       "cloud_manual": {
         "title": "Gedownloade programma's",
-        "description": "Dit apparaat meldt {total} gedownloade programma's; {found} daarvan zijn tot nu toe gezien.\n\nDe instellingen van een gedownload programma zijn alleen zichtbaar zolang dat programma geladen is, en het apparaat meldt nooit de naam ervan. Om de ontbrekende ({pending}) toe te voegen: open in de SmartThings-app (niet op het apparaat zelf) dit apparaat en tik op \"Gedownloade programma's\" -- een aparte regel, los van \"Programma\", verderop op het scherm, en degene die hier telt. Doorloop dan elk gedownload programma na elkaar, pauzeer bij elk een paar seconden zodat LocalThings het kan zien, en kom hierna terug.\n\nGeef elk programma de naam die je in Home Assistant wilt zien. Laat een naam leeg om dat programma buiten de programmalijst te houden. Namen moeten uniek zijn.\n\nHet programma \"Gedownload\" is het programma op dit apparaat dat een gedownload programma uitvoert. Het wordt automatisch gedetecteerd, maar bevestig dit hier voor gebruik: als je een gedownload programma selecteert, wordt deze programmacode naar het apparaat geschreven.",
+        "description": "Dit apparaat heeft minstens {total} gedownloade programma's; {found} daarvan zijn tot nu toe gezien.\n\nDe instellingen van een gedownload programma zijn alleen zichtbaar zolang dat programma geladen is, en het apparaat meldt nooit de naam ervan. Om de ontbrekende ({pending}) toe te voegen: open in de SmartThings-app (niet op het apparaat zelf) dit apparaat en tik op \"Gedownloade programma's\" -- een aparte regel, los van \"Programma\", verderop op het scherm, en degene die hier telt. Doorloop dan elk gedownload programma na elkaar, pauzeer bij elk een paar seconden zodat LocalThings het kan zien, en kom hierna terug.\n\nGeef elk programma de naam die je in Home Assistant wilt zien. Laat een naam leeg om dat programma buiten de programmalijst te houden. Namen moeten uniek zijn.\n\nHet programma \"Gedownload\" is het programma op dit apparaat dat een gedownload programma uitvoert. Het wordt automatisch gedetecteerd, maar bevestig dit hier voor gebruik: als je een gedownload programma selecteert, wordt deze programmacode naar het apparaat geschreven.",
         "data": {
           "download_course": "Programmacode van \"Gedownload\""
         }
@@ -2136,6 +3071,13 @@
           "cloud_guided": "Opnieuw wachten",
           "cloud_finish": "Voltooien"
         }
+      },
+      "camera_casting": {
+        "title": "Camera casten met lage vertraging",
+        "description": "Als je een camera naar deze tv cast, levert Home Assistant die normaal via een eigen stream, die de tv ongeveer 20 seconden buffert. Zet dit aan om LocalThings ffmpeg te laten draaien en de camera zelf te laten leveren; de vertraging daalt dan tot enkele seconden.\n\nDit voegt twee endpoints toe aan de webserver van Home Assistant. De tv opent de stream met een willekeurige eenmalige link, omdat hij niet kan inloggen. Laat het uit tenzij je camera's cast en de vertraging ertoe doet: niets anders op de tv heeft het nodig. Vereist ffmpeg en een Home Assistant-URL die de tv kan bereiken.",
+        "data": {
+          "camera_casting": "Camera's casten via LocalThings (ffmpeg)"
+        }
       }
     },
     "error": {
@@ -2159,6 +3101,10 @@
     "cloud_courses_undiscovered": {
       "title": "Gedownloade programma's niet ingesteld voor {device_name}",
       "description": "{device_name} heeft {pending} van de {total} gedownloade programma's die Home Assistant nog niet kan aanbieden. Een gedownload programma kan pas worden gebruikt zodra het apparaat ermee geladen is gezien -- in het scherm \"Gedownloade programma's\" van de SmartThings-app, niet in \"Programma\" -- en je het een naam hebt gegeven.\n\nGa om ze in te stellen naar Instellingen > Apparaten & diensten > LocalThings > {device_name} > Configureren > Gedownloade programma's en volg de instructies daar.\n\nGebruik je geen gedownloade programma's? Ga dan naar Configureren > Apparaatinstellingen en zet \"Gedownloade programma's aanbieden\" uit om deze herinnering voorgoed te stoppen."
+    },
+    "removed_entities": {
+      "title": "Entiteiten verwijderd van {device_name}",
+      "description": "LocalThings heeft entiteiten van {device_name} verwijderd die het niet meer levert, meestal omdat ze in deze versie een ander soort entiteit zijn geworden. Deze automatiseringen en scripts verwijzen er nog naar:\n\n{entities}\n\nWerk ze bij zodat ze de vervangende entiteiten op de apparaatpagina gebruiken en sluit daarna deze melding."
     }
   },
   "exceptions": {
@@ -2183,6 +3129,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak is niet beschikbaar voor het geselecteerde programma."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive is niet beschikbaar voor het geselecteerde programma."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Voorwas is niet beschikbaar voor het geselecteerde programma."
     },
@@ -2191,6 +3140,9 @@
     },
     "command_failed": {
       "message": "Het commando naar {href} is ook na opnieuw verbinden mislukt: {error}"
+    },
+    "cook_start_unconfirmed": {
+      "message": "Het starten van de bereiding kon niet worden bevestigd en is niet opnieuw geprobeerd. Controleer het apparaat voordat u het opnieuw probeert. Details: {error}"
     },
     "command_refused": {
       "message": "Het apparaat heeft het commando naar {href} geweigerd: {error}"
@@ -2272,6 +3224,90 @@
     },
     "extra_rinse_unavailable_for_cycle": {
       "message": "Extra Rinse is niet beschikbaar voor het geselecteerde programma."
+    },
+    "paired_hood_fan_off": {
+      "message": "Zet de ventilator van de afzuigkap aan voordat u de uitschakeltimer instelt."
+    },
+    "vacuum_unsupported_fan_speed": {
+      "message": "Deze robotstofzuiger ondersteunt zuigkracht {fan_speed} niet."
+    },
+    "vacuum_unsupported_command": {
+      "message": "Deze robotstofzuiger vermeldt {command} niet bij zijn ondersteunde opdrachten."
+    },
+    "vacuum_command_params": {
+      "message": "Opdrachten voor de robotstofzuiger hebben geen parameters."
+    },
+    "media_option_not_supported": {
+      "message": "Het apparaat biedt deze optie nu niet aan."
+    },
+    "unknown_remote_command": {
+      "message": "Onbekend afstandsbedieningscommando: {command}"
+    },
+    "remote_power_unavailable": {
+      "message": "Aan/uit-bediening is niet beschikbaar voor dit apparaat"
+    },
+    "tv_off": {
+      "message": "De tv staat uit. Zet hem eerst aan."
+    },
+    "wake_on_lan_failed": {
+      "message": "Kan Wake-on-LAN niet naar de tv sturen: {error}"
+    },
+    "unsupported_media_type": {
+      "message": "Deze tv kan kanalen, apps, afbeeldingen, videobestanden, HLS-streams, camera's en YouTube-video's afspelen (channel, app, image, video, url of youtube), niet {media_type}."
+    },
+    "invalid_channel_number": {
+      "message": "{channel} is geen kanaalnummer; gebruik cijfers zoals 5 of 5-1."
+    },
+    "invalid_app_id": {
+      "message": "Geef de id van de app (bijv. kIciSQlYEM.plex) of de naam van een app die de tv al heeft gedraaid."
+    },
+    "search_unsupported": {
+      "message": "Dit apparaat kan niet zoeken; alleen Samsung-tv's kunnen dat."
+    },
+    "invalid_media_url": {
+      "message": "{url} is geen http(s)-link naar een afbeelding, videobestand of HLS-stream en geen YouTube-link of video-id (MJPEG-streams en DASH-manifesten (.mpd) worden niet ondersteund)."
+    },
+    "cast_unsupported": {
+      "message": "Dit apparaat kan geen afbeeldingen tonen of YouTube-video's afspelen."
+    },
+    "notify_unsupported": {
+      "message": "Dit apparaat kan geen meldingen tonen."
+    },
+    "notify_message_empty": {
+      "message": "Het meldingsbericht is leeg."
+    },
+    "audio_notification_unsupported": {
+      "message": "Dit apparaat kan geen audiomeldingen afspelen."
+    },
+    "audio_notification_media_type": {
+      "message": "De soundbar speelt audio af als melding (music, url of een audio/*-type), niet {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} is geen http(s)-link naar een audiobestand."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Kon de audio niet omzetten voor de soundbar: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant heeft geen lokale URL waar de soundbar de audio van kan downloaden. Stel de URL voor het lokale netwerk in via Instellingen > Systeem > Netwerk."
+    },
+    "settings_unsupported": {
+      "message": "Dit apparaat heeft geen bedienbaar tv-instellingenmenu."
+    },
+    "apps_unsupported": {
+      "message": "Dit apparaat houdt geen lijst met tv-apps bij."
+    },
+    "invalid_ask": {
+      "message": "extra.ask moet true of false zijn, niet {value}."
+    },
+    "camera_timeout": {
+      "message": "Camera {camera} deed er te lang over om te antwoorden."
+    },
+    "wake_on_lan_no_route": {
+      "message": "Kan Wake-on-LAN niet naar de tv sturen: geen netwerkroute naar {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "De warmtepomp accepteert in de huidige modus geen ingestelde temperatuur. Zet de zone op Verwarmen om er een in te stellen."
     }
   },
   "selector": {
@@ -2287,6 +3323,7 @@
         "winecellar_bottom": "Onderste wijnzone",
         "door_freezer": "Vriezerdeur",
         "door_cooler": "Koelkastdeur",
+        "door_fridge": "Koelkastdeur",
         "door_cvroom": "Flexzonedeur",
         "door_winecellar": "Wijnkoelerdeur",
         "door_onedoorfreezer": "Hoofddeur",
@@ -2295,6 +3332,148 @@
         "cubed_ice": "IJsblokjes",
         "ice_bites": "Ice Bites",
         "whiskey_ice_ball": "IJsballen"
+      }
+    }
+  },
+  "services": {
+    "start_cooking": {
+      "name": "Koken starten",
+      "description": "Start het koken op een oven, fornuis of magnetron. Alleen standen waarvan het apparaat zelf zegt dat ze op afstand gestart mogen worden, kunnen worden gebruikt, met de eigen temperatuur- en tijdslimieten van het apparaat voor die stand. Bediening op afstand moet aan staan op het apparaat, en het moet inactief zijn. Laat alle velden leeg om te starten wat de entiteiten voor stand, instelwaarde en kooktijd vasthouden; anders gebruikt alles wat je weglaat de standaardwaarde van de stand.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "De oven, het fornuis of de magnetron die moet starten."
+        },
+        "mode": {
+          "name": "Stand",
+          "description": "De kookstand, zoals het apparaat die noemt (bijvoorbeeld Bake of ConvectionBake). Standaard de eigen standaardstand van het apparaat."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "In de temperatuureenheid van Home Assistant. Afgerond op de stapgrootte van de stand. Standaard de eigen standaardwaarde van de stand. Laat weg bij een stand zonder temperatuur."
+        },
+        "duration": {
+          "name": "Kooktijd",
+          "description": "Hoe lang er gekookt wordt, inclusief voorverwarmen. Standaard de eigen standaardwaarde van de stand."
+        }
+      }
+    },
+    "write_resource": {
+      "name": "Resource schrijven",
+      "description": "Stuurt een of meer ruwe gedeeltelijke rep-schrijfacties rechtstreeks naar de OCF-resources van een apparaat, op volgorde, met een optionele wachttijd tussen de stappen en een vertraagde herlezing aan het eind -- om het schrijfgedrag van een apparaat te achterhalen (issue #300), niet voor dagelijkse bediening. Dit omzeilt de blokkade bij uitgeschakelde bediening op afstand en elke write_fn/validate_fn waar een normale schrijfactie van een entiteit doorheen gaat, en stuurt precies de velden die je opgeeft, ongewijzigd: het kan je apparaat verkeerd instellen. Gebruik voor alles wat deze integratie al modelleert liever een echte entiteit, of \"Foutopsporing: naar een resource schrijven\" in het menu Configureren van de integratie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat om naar te schrijven, of een van zijn subapparaten."
+        },
+        "writes": {
+          "name": "Schrijfacties",
+          "description": "1-10 schrijfacties, op volgorde uitgevoerd. Elk item heeft href nodig (de canonieke resource, bijv. /mode/vs/0) en payload (een niet-leeg object dat ongewijzigd als gedeeltelijke rep-POST wordt verstuurd, of een lijst met elementen die href en optioneel rep bevatten, ongewijzigd verstuurd als OCF-collectiebatch -- de vorm waarmee /device/0 op een leesactie antwoordt, en de vorm waarvan gemeten is dat die een ovenprogramma start; een element mag rep weglaten, en de interne hrefs van een batch worden nooit herschreven, ook niet voor een subapparaat); settle is hoeveel seconden er na die schrijfactie gewacht wordt voordat de volgende begint (0-30, standaard 0); readback (standaard true) bepaalt of de resource direct opnieuw wordt gelezen voor de velden \"after\"/\"changed\". Zet het op false bij een printplaat die een schrijfactie accepteert en daarna terugdraait -- op sommige firmware is juist die directe GET wat het terugdraaien veroorzaakt, zodat het aan laten staan het teruglezen deel van het experiment maakt. Zonder komt \"changed\" terug als null en is verify_after de enige controle."
+        },
+        "hold_session_lock": {
+          "name": "Sessie vasthouden voor de hele reeks",
+          "description": "Houdt de apparaatsessie vast voor de hele reeks, wachttijden inbegrepen, zodat niets anders -- een routinematige poll, de schrijfactie van een andere entiteit -- tussen twee stappen terecht kan komen en kan vertroebelen op welke schrijfactie het apparaat reageerde. Standaard aan. Uitgeschakeld wordt de sessie per schrijfactie genomen en tijdens het wachten vrijgegeven, zodat entiteiten tijdens een lange reeks blijven bijwerken, ten koste van die zekerheid."
+        },
+        "verify_after": {
+          "name": "Daarna controleren",
+          "description": "Seconden wachten nadat de hele reeks klaar is, voordat elke aangeraakte href opnieuw wordt gelezen, om te zien of de waarden bleven staan of door de printplaat werden teruggezet. 0 (standaard) slaat de controle over."
+        }
+      }
+    },
+    "read_resource": {
+      "name": "Resource lezen",
+      "description": "Leest de OCF-resources van een apparaat rechtstreeks, buiten het entiteitenmodel van deze integratie om. Geef een href op voor een live GET rechtstreeks van het apparaat -- bewust niet uit de cache, die tot een pollinterval oud kan zijn -- of laat het weg voor de gecachte momentopname van elke resource die deze integratie op dat apparaat volgt.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat om van te lezen, of een van zijn subapparaten."
+        },
+        "href": {
+          "name": "Resource-href",
+          "description": "Canonieke resource-href om te lezen (bijv. /mode/vs/0). Voeg na ? een query toe om die met de GET mee te sturen, bijv. /device/1?if=oic.if.b, met & tussen de parameters. Laat weg voor de gecachte momentopname van elke gevolgde resource in plaats van een live GET."
+        },
+        "timeout": {
+          "name": "Time-out",
+          "description": "Seconden die het lezen mag duren, standaard 10. Een langere waarde heft ook de groottelimiet van 64 KB op, voor een grote resource zoals een bestandsoverdracht. Polling en opdrachten wachten zolang het loopt."
+        },
+        "save_to_file": {
+          "name": "Bestanden opslaan",
+          "description": "Slaat elk bestand dat het lezen oplevert op in de map localthings_downloads in de configuratiemap van Home Assistant, en vermeldt in het antwoord de opgeslagen bestanden in plaats van hun inhoud."
+        }
+      }
+    },
+    "observe_resource": {
+      "name": "Resource observeren",
+      "description": "Abonneert zich een tijdje op een van de OCF-resources van een apparaat met CoAP OBSERVE, en geeft elke verstuurde melding terug samen met een gewone GET van dezelfde resource. Om velden te vinden die een apparaat alleen in meldingen verstuurt, niet voor dagelijks gebruik. Pollen en schrijven gaan door terwijl het luistert. Niet beschikbaar voor apparaten op TCP 8888.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat om te observeren, of een van zijn subapparaten."
+        },
+        "href": {
+          "name": "Resource-href",
+          "description": "Canonieke resource-href om te observeren (bijv. /energy/consumption/vs/0). Voeg na ? een query toe om die met het abonnement mee te sturen, zoals bij \"Resource lezen\"."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Hoeveel seconden er geluisterd wordt, tot 120."
+        }
+      }
+    },
+    "forget_known_apps": {
+      "name": "Geleerde tv-apps vergeten",
+      "description": "Wist de apps die op een tv zijn gezien en die de selectie App openen en media_player.play_media op naam aanbieden. De ingebouwde schermen blijven. Apps worden opnieuw geleerd zodra de tv ze toont, te beginnen met wat nu open is.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "De tv waarvan de geleerde apps worden vergeten."
+        }
+      }
+    },
+    "search": {
+      "name": "Zoeken op de tv",
+      "description": "Opent een zoekopdracht op een Samsung-tv: YouTube opent met de resultaten; de andere sites openen in de browser van de tv.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "De tv waarop wordt gezocht."
+        },
+        "query": {
+          "name": "Zoekterm",
+          "description": "Waarnaar wordt gezocht."
+        },
+        "site": {
+          "name": "Site",
+          "description": "Waar wordt gezocht. Standaard YouTube."
+        }
+      }
+    },
+    "open_settings": {
+      "name": "Een instellingenpagina van de tv openen",
+      "description": "Opent een pagina van het instellingenmenu van een Samsung-tv. De lijst komt uit de firmware van Samsung; niet elke tv heeft elke pagina, en een ander pagina-id kan worden ingevoerd.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "De tv waarop de pagina wordt geopend."
+        },
+        "page": {
+          "name": "Pagina",
+          "description": "De instellingenpagina die wordt geopend."
+        }
+      }
+    },
+    "set_sleep_timer": {
+      "name": "De slaaptimer van de tv instellen",
+      "description": "Zet een Samsung-tv na dit aantal minuten uit; 0 zet de slaaptimer uit. De tv meldt de resterende tijd niet, controleer die in het menu (Algemeen, Systeembeheer, Tijd, Slaaptimer).",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "De tv waarop de slaaptimer wordt ingesteld."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Minuten tot de tv uitgaat; 0 zet de slaaptimer uit."
+        }
       }
     }
   }

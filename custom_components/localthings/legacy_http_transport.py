@@ -27,20 +27,30 @@ import ssl
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any
 
 from .legacy_http import (
-    TP6X_RAC,
+    CAVITY_LOWER,
+    CAVITY_UPPER,
+    CLOCK_ENDPOINT,
+    CLOCK_HREF,
+    SETTINGS_BEFORE_OPERATION,
     Resource,
     StagedKey,
     add_staged,
     batch_steps,
+    cavity_role,
+    clock_write,
     course_table,
-    has_cavities,
+    divider_in,
+    family_key,
     http_status_to_coap,
-    is_mapped,
+    is_disconnected,
+    is_flexdry_family,
     is_start,
     model_settings,
+    operation_last,
     split_start_only,
     staged_current,
     table_for,
@@ -49,6 +59,8 @@ from .legacy_http import (
     unmapped_wrappers,
     unwrap,
     with_cavity_modes,
+    with_panel_unit,
+    with_record_type,
     with_staged,
 )
 from .legacy_http_tls import client_context
@@ -59,7 +71,7 @@ from .registry.capabilities.laundry import (
     course_option_mask,
 )
 from .registry.subdevices import Subdevice
-from .transport import AuthRejected
+from .transport import AuthRejected, OvenStartUnconfirmed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,6 +95,7 @@ _LISTED_FIELD = "x.com.samsung.da.connected"
 # a suffix (`LCD_OV_WALL_16K_DIV`, #572); only such a suffix is carried over,
 # since the record's description can otherwise carry the serial.
 _RECORD_SUFFIX = re.compile(r"_[A-Z]+")
+_RECORD_TOKEN = re.compile(r"[A-Z0-9]+(?:_[A-Z0-9]+)*")
 
 # Every request carries it; the appliance answers 401 without one.
 _AUTH_HEADER = "Authorization"
@@ -90,10 +103,15 @@ _AUTH_HEADER = "Authorization"
 # How long a start is given to take before its state is read back. The
 # composed start has been measured loading the programme without running it.
 _START_SETTLE_S = 3.0
+_OVEN_START_SETTLE_S = 0.5
 
 _RUN = {"Device": {"Operation": {"state": "Run"}}}
 # What the stop button sends; see _already_ready.
 _READY = {"Device": {"Operation": {"state": "Ready"}}}
+
+# Device types that take each resource on its own endpoint rather than the
+# aggregate `{"Device": ...}` at /devices/<n>; see _write_target.
+_PER_ENDPOINT_TYPES = frozenset({"Air_Conditioner"})
 
 # The option-token prefix a course is held under (see legacy_http.StagedKey).
 _COURSE_PREFIX = "Course"
@@ -119,6 +137,19 @@ class _ApplianceState:
     staged: dict[StagedKey, tuple[Any, Any]] = field(default_factory=dict)
     # For a sibling: whether `/devices` listed it at the last read.
     listed: bool | None = None
+    # The `type` its record reports ('Washer', 'Oven'), which picks where
+    # its resources land (legacy_http.table_for), and whether its record has
+    # been read for it at all: a record need not report one.
+    device_type: str | None = None
+    typed: bool = False
+    # Which cavity of a divided oven its record says it is, if any.
+    cavity: str | None = None
+    # On device 0's state, for the whole appliance: whether the last
+    # `/devices` listing showed a lower cavity, None while unknown.
+    divided: bool | None = None
+    # On device 0's state: whether it serves CLOCK_ENDPOINT, None until a
+    # probe has had an answer.
+    clock: bool | None = None
 
 
 # Keyed by (host, port, device index).
@@ -127,6 +158,9 @@ _STATE: dict[tuple[str, int, int], _ApplianceState] = {}
 
 def _device_path(index: int) -> str:
     return f"/devices/{index}"
+
+
+_CLOCK_PATH = f"{_device_path(0)}/{CLOCK_ENDPOINT}"
 
 
 class LegacyHttpTransport:
@@ -150,8 +184,6 @@ class LegacyHttpTransport:
         self._key_pem = key_pem
         self._token = token
         self._family = family or ""
-        self._table = table_for(family)
-        self._by_href = _index_by_href(self._table)
         self._ctx: ssl.SSLContext | None = None
 
     @property
@@ -177,6 +209,28 @@ class LegacyHttpTransport:
     def _state_at(self, index: int) -> _ApplianceState:
         return _STATE.setdefault((self._host, self._port, index), _ApplianceState())
 
+    def _type_at(self, index: int) -> str | None:
+        """The device type this index's last record reported for itself."""
+        return self._state_at(index).device_type
+
+    def _learn_type(self, index: int, timeout: float) -> int | None:
+        """Read the record for its type when no sweep has: a write routed by
+        the wrong type would reach the wrong endpoint. The code a failed
+        read reads as, or None once the type is known."""
+        state = self._state_at(index)
+        if state.typed:
+            return None
+        status, body = self._request("GET", _device_path(index), timeout=timeout)
+        if status != 200 or not isinstance(body, dict):
+            return http_status_to_coap(status) if status != 200 else 0xA2
+        record = unwrap(body)
+        if index and record.get("id") != str(index):
+            # A bridge echoing device 0 at any index (see _sibling_record).
+            return 0x84
+        state.device_type = _record_type(record)
+        state.typed = True
+        return None
+
     def _locate(self, href: str) -> tuple[int, str]:
         """The device index an href names and its canonical form. A sibling
         device's hrefs carry its index in place of the trailing 0, as on the
@@ -187,8 +241,16 @@ class LegacyHttpTransport:
         return 0, href
 
     def read(
-        self, path_segs: Sequence[str], timeout: float, query: Sequence[str] = ()
+        self,
+        path_segs: Sequence[str],
+        timeout: float,
+        query: Sequence[str] = (),
+        *,
+        max_payload_bytes: int | None = None,
+        max_blocks: int | None = None,
     ) -> tuple[int, Any]:
+        # HTTPS has no Block2 caps to lift, so the two are accepted and unused.
+        del max_payload_bytes, max_blocks
         if query:
             # 4.02 Bad Option: these endpoints have no counterpart to an OCF
             # interface query, and ignoring it would pass off a plain read as
@@ -203,7 +265,9 @@ class LegacyHttpTransport:
                 self._state_at(index).listed = None
                 return code, None
             return 0x45, self._listed_rep(index, devices)
-        resource = self._by_href.get(href)
+        device_type = self._type_at(index)
+        table = table_for(device_type)
+        resource = _index_by_href(device_type).get(href)
         if resource is None:
             # Including /oic/p and /oic/d, which nginx answers with HTML.
             return 0x84, None
@@ -211,8 +275,10 @@ class LegacyHttpTransport:
         status, body = self._request("GET", path, timeout=timeout)
         if status != 200 or not isinstance(body, dict):
             return http_status_to_coap(status), None
-        bodies = self._with_modes(index, self._with_staged(index, unwrap(body)))
-        return 0x45, to_resources(bodies, self._table).get(href, {})
+        bodies = with_record_type(unwrap(body), device_type)
+        bodies = self._with_modes(index, self._with_staged(index, bodies))
+        bodies = self._with_panel_unit(index, bodies)
+        return 0x45, to_resources(bodies, table).get(href, {})
 
     def _read_seed(self, index: int, timeout: float) -> tuple[int, Any]:
         """The whole device in the shape a /device/<n> batch arrives in: the
@@ -235,19 +301,17 @@ class LegacyHttpTransport:
             if status != 200 or not isinstance(body, dict):
                 return http_status_to_coap(status), body if isinstance(body, str) else None
             record, devices = unwrap(body), None
-            if has_cavities(self._family):
+            if cavity_role(record) == CAVITY_UPPER:
                 # Whether the divider is in decides which modes the upper
                 # cavity offers (with_cavity_modes). An unanswered listing
-                # leaves the divider unknown rather than failing the sweep.
+                # leaves it unknown rather than failing the sweep.
                 try:
                     _, listing = self._list_devices(timeout)
                 except (OSError, http.client.HTTPException) as err:
                     _LOGGER.debug("%s: /devices for the divider failed: %s", self._host, err)
                     listing = None
                 if listing is None:
-                    self._state_at(1).listed = None
-                else:
-                    self._listed_rep(1, listing)
+                    self._state_at(0).divided = None
         base = _device_path(index)
         bodies = dict(record)
         for endpoint in _LINKED_ENDPOINTS:
@@ -256,32 +320,68 @@ class LegacyHttpTransport:
             except TimeoutError:
                 _LOGGER.debug("%s: no time left for %s's linked resources", self._host, base)
                 break
-            linked_status, linked = self._request(
-                "GET", f"{base}/{endpoint}", timeout=linked_timeout
-            )
+            try:
+                linked_status, linked = self._request(
+                    "GET", f"{base}/{endpoint}", timeout=linked_timeout
+                )
+            except (OSError, http.client.HTTPException) as err:
+                _LOGGER.debug("%s: %s/%s failed: %s", self._host, base, endpoint, err)
+                continue
             if linked_status == 200 and isinstance(linked, dict):
                 bodies.update(unwrap(linked))
             else:
                 _LOGGER.debug("%s: %s/%s answered %s", self._host, base, endpoint, linked_status)
+        # A composite's section can be a different family from the entry's:
+        # FlexDry's upper and lower dryers each name their own (#649).
+        course_family = self._family
         if index:
+            information = bodies.get("Information")
+            description = information.get("description") if isinstance(information, dict) else None
+            if description is None:
+                description = record.get("description")
+            course_family = description if is_flexdry_family(description) else None
             bodies = _with_record_description(bodies, record.get("description"))
-        self._state_at(index).last_bodies = bodies
+            bodies = _with_record_name(bodies, record.get("name") or _record_type(record))
+        state = self._state_at(index)
+        state.last_bodies = bodies
+        state.device_type = _record_type(record)
+        state.typed = True
+        state.cavity = cavity_role(record)
         # Before the modes: a sibling's own listing decides them.
         listed = self._listed_rep(index, devices) if index and devices is not None else None
+        typed = with_record_type(bodies, self._type_at(index))
         resources = to_resources(
-            self._with_modes(index, self._with_staged(index, bodies)), self._table
+            self._with_panel_unit(index, self._with_modes(index, self._with_staged(index, typed))),
+            table_for(self._type_at(index)),
         )
+        # Each cavity needs its own canonical power capability before remapping.
+        resources.update(model_settings(self._family, bodies))
+        resources.update(course_table(course_family))
         if index:
             if listed is not None:
                 resources[_LISTED_HREF] = listed
             sibling = Subdevice(kind="indexed", key=str(index), seed_path=("device", str(index)))
             resources = {sibling.to_actual(href): rep for href, rep in resources.items()}
         else:
-            # Not served by this family; see legacy_http.FAMILY_COURSE_TABLES.
-            resources.update(course_table(self._family))
-            # Nor is /wm/setinfo/vs/0; the power flag rides in modelID instead.
-            resources.update(model_settings(self._family, bodies))
+            if CLOCK_HREF not in resources and self._has_clock(timeout):
+                resources[CLOCK_HREF] = {}
         return 0x45, [{"href": href, "rep": rep} for href, rep in resources.items()]
+
+    def _has_clock(self, timeout: float) -> bool:
+        """Whether device 0 serves CLOCK_ENDPOINT, probed once: a 200 says
+        it does and any 4xx says it doesn't. No answer, or a 5xx, is asked
+        again at the next sweep."""
+        state = self._state_at(0)
+        if state.clock is not None:
+            return state.clock
+        try:
+            status, _ = self._request("GET", _CLOCK_PATH, timeout=timeout)
+        except (OSError, http.client.HTTPException) as err:
+            _LOGGER.debug("%s: %s failed: %s", self._host, _CLOCK_PATH, err)
+            return False
+        if status == 200 or 400 <= status < 500:
+            state.clock = status == 200
+        return status == 200
 
     def _sibling_record(
         self, index: int, deadline: float
@@ -309,17 +409,23 @@ class LegacyHttpTransport:
         return 0x45, record, devices
 
     def _list_devices(self, timeout: float) -> tuple[int, list | None]:
-        """`/devices`'s list, or None with the code its failure reads as."""
+        """`/devices`'s list, or None with the code its failure reads as.
+        Every listing read also says whether a divider is in; a failed one
+        leaves that to the main sweep's own listing."""
         status, body = self._request("GET", "/devices", timeout=timeout)
         if status != 200:
             return http_status_to_coap(status), None
         devices = body.get("Devices") if isinstance(body, dict) else None
         if not isinstance(devices, list):
             return 0xA2, None  # 5.02: the bridge answered, with no device list
+        self._state_at(0).divided = divider_in(devices)
         return 0x45, devices
 
     def _listed_rep(self, index: int, devices: list) -> dict[str, str]:
-        listed = any(isinstance(d, dict) and d.get("id") == str(index) for d in devices)
+        listed = any(
+            isinstance(d, dict) and d.get("id") == str(index) and not is_disconnected(d)
+            for d in devices
+        )
         self._state_at(index).listed = listed
         return {_LISTED_FIELD: "On" if listed else "Off"}
 
@@ -330,16 +436,31 @@ class LegacyHttpTransport:
             # Untested what the appliance does with it; the Flex Duo still
             # answers /devices/1 with the divider out (#572).
             return 0x83, f"The appliance does not list device {index} now"
+        deadline = time.monotonic() + timeout
+        clock_body = clock_write(href, body) if isinstance(body, dict) else None
+        if clock_body is not None and not index and self._has_clock(timeout):
+            # Its own endpoint, not the aggregate; see legacy_http.CLOCK_HREF.
+            status, response = self._request(
+                "PUT", _CLOCK_PATH, body=clock_body, timeout=_remaining(deadline)
+            )
+            return http_status_to_coap(status), response
+        refused = self._learn_type(index, timeout)
+        if refused is not None:
+            _LOGGER.warning("%s: device %d's type is unknown; write refused", self._host, index)
+            return refused, None
+        timeout = _remaining(deadline)
+        device_type = state.device_type
+        table = table_for(device_type, self._family)
         steps: list[tuple[str, Mapping[str, Any]]] | None
         if isinstance(body, list):
             # A cook start's Collection batch (#473) is the same coalesced
             # write the aggregate PUT already takes, so it goes as one body
-            # (#572). The RAC's writes are per endpoint, with no aggregate.
-            if href != _SEED_HREF or self._table is TP6X_RAC:
+            # (#572). A per-endpoint type has no aggregate to take it.
+            if href != _SEED_HREF or device_type in _PER_ENDPOINT_TYPES:
                 _LOGGER.warning("%s: no batch writes to %s over 8888", self._host, href)
                 return 0x85, None
             batch = self._canonical_batch(index, body)
-            steps = None if batch is None else batch_steps(batch, self._table)
+            steps = None if batch is None else batch_steps(batch, table)
             if steps is None:
                 hrefs = [e.get("href") for e in body if isinstance(e, dict)]
                 _LOGGER.warning(
@@ -348,13 +469,13 @@ class LegacyHttpTransport:
                 return 0x84, None
         else:
             steps = [(href, body)]
-        aggregate = to_write(steps, self._table)
+        aggregate = to_write(steps, table)
         if not aggregate.get("Device"):
             # A guessed wrapper would reach the appliance as a command nobody
-            # chose, so a patch this family has no resource for is refused.
+            # chose, so a patch no resource carries is refused.
             _LOGGER.warning("%s: no 8888 resource for %s; write dropped", self._host, href)
             return 0x84, None
-        sendable, staged = split_start_only(aggregate, self._table)
+        sendable, staged = split_start_only(aggregate, table)
         if any(prefix == _COURSE_PREFIX for _, _, prefix in staged):
             # A new course brings its own settings, on the panel as well, so
             # one held for the previous course would be sent to a course that
@@ -364,14 +485,15 @@ class LegacyHttpTransport:
         for key, value in staged.items():
             state.staged[key] = (value, staged_current(state.last_bodies, key))
             _LOGGER.info("%s: %s held until the next start", self._host, value)
-        if is_start(sendable) and state.staged and self._idle(index):
-            return self._start(index, sendable, timeout)
+        settings_first = device_type == "Oven" and "Mode" in sendable["Device"]
+        if is_start(sendable) and (settings_first or (state.staged and self._idle(index))):
+            return self._start(index, sendable, timeout, settings_first=settings_first)
         if not sendable["Device"]:
             return 0x44, None
         if sendable == _READY and self._already_ready(index, timeout):
             _LOGGER.debug("%s: already idle; stop not sent", self._host)
             return 0x44, None
-        target = self._write_target(index, href, sendable)
+        target = self._write_target(index, href, sendable, device_type)
         if target is None:
             _LOGGER.warning("%s: invalid 8888 write shape for %s", self._host, href)
             return 0x80, None
@@ -397,19 +519,19 @@ class LegacyHttpTransport:
         return out
 
     def _write_target(
-        self, index: int, href: str, aggregate: dict[str, Any]
+        self, index: int, href: str, aggregate: dict[str, Any], device_type: str | None
     ) -> tuple[str, dict[str, Any]] | None:
         """The HTTP path and body for one translated write.
 
-        Washers take the aggregate ``{"Device": ...}`` envelope at
-        ``/devices/0``; TP6X_RAC takes Operation there unwrapped, and Mode,
-        Wind and one Temperatures item on their own endpoints (confirmed on
-        TP6X_RAC_16K hardware, #576).
+        Most types take the aggregate ``{"Device": ...}`` envelope at
+        ``/devices/0``; an air conditioner takes Operation there unwrapped,
+        and Mode, Wind and one Temperatures item on their own endpoints
+        (confirmed on TP6X_RAC_16K hardware, #576).
         """
-        if self._table is not TP6X_RAC:
+        if device_type not in _PER_ENDPOINT_TYPES:
             return _device_path(index), aggregate
 
-        resource = self._by_href.get(href)
+        resource = _index_by_href(device_type).get(href)
         if resource is None:
             return None
 
@@ -438,9 +560,8 @@ class LegacyHttpTransport:
                 return None
             return f"{_device_path(index)}/{resource.endpoint}", wire
 
-        # No direct-write behavior has been confirmed for the remaining
-        # TP6X_RAC resources. Preserve the existing aggregate path rather
-        # than guessing.
+        # No direct write has been confirmed for an air conditioner's other
+        # resources; the aggregate path is kept rather than guessed at.
         return _device_path(index), aggregate
 
     def _idle(self, index: int) -> bool:
@@ -458,28 +579,55 @@ class LegacyHttpTransport:
         """
         return self._operation_state(index, timeout) == "Ready"
 
-    def _start(self, index: int, aggregate: dict[str, Any], timeout: float) -> tuple[int, Any]:
-        """Start with every held value in the same body -- the only way this
-        firmware takes them -- then make sure it actually runs.
+    def _start(
+        self, index: int, aggregate: dict[str, Any], timeout: float, *, settings_first: bool = False
+    ) -> tuple[int, Any]:
+        """Start with every held value in the same body, then Run if needed.
 
         Measured on a TP6X_WW6500: the composed body loads the programme and
         leaves the appliance in `Ready`; a plain `Run` afterwards starts it.
         That second `Run` is sent only when a fresh read says it isn't
         running.
+
+        Oven records omit Run from the settings write, then send it after
+        0.5s, measured on the NV51K7770S (#667); other ovens are unconfirmed.
         """
         held = self._state_at(index).staged
         base = _device_path(index)
         body = add_staged(aggregate, {key: value for key, (value, _) in held.items()})
-        status, response = self._request("PUT", base, body=body, timeout=timeout)
+        if family_key(self._family) in SETTINGS_BEFORE_OPERATION:
+            body = operation_last(body)
+        deadline = time.monotonic() + timeout
+        if settings_first:
+            operation = body["Device"]["Operation"]
+            operation.pop("state", None)
+            if not operation:
+                del body["Device"]["Operation"]
+        status, response = self._request(
+            "PUT", base, body=body, timeout=_remaining(deadline) if settings_first else timeout
+        )
         if not 200 <= status < 300:
             return http_status_to_coap(status), response
         held.clear()
-        time.sleep(_START_SETTLE_S)
-        if self._running(index, timeout):
+        time.sleep(
+            min(_OVEN_START_SETTLE_S, _remaining(deadline)) if settings_first else _START_SETTLE_S
+        )
+        if not settings_first and self._running(index, timeout):
             return http_status_to_coap(status), response
         _LOGGER.debug("%s: programme loaded but not running; sending Run", self._host)
-        run_status, run_response = self._request("PUT", base, body=_RUN, timeout=timeout)
-        if not 200 <= run_status < 300 and self._running(index, timeout):
+        run_timeout = _remaining(deadline) if settings_first else timeout
+        try:
+            run_status, run_response = self._request("PUT", base, body=_RUN, timeout=run_timeout)
+        except AuthRejected as err:
+            if settings_first:
+                return 0x81, str(err)
+            raise
+        except Exception as err:
+            if settings_first:
+                # Only this request can have started the oven; never replay it.
+                raise OvenStartUnconfirmed(str(err)) from err
+            raise
+        if not settings_first and not 200 <= run_status < 300 and self._running(index, timeout):
             # It got there by itself between the read and the Run.
             return http_status_to_coap(status), response
         return http_status_to_coap(run_status), run_response
@@ -518,9 +666,18 @@ class LegacyHttpTransport:
         held = with_staged(bodies, {key: value for key, (value, _) in state.staged.items()})
         return self._with_course_defaults(state, held)
 
+    def _with_panel_unit(self, index: int, bodies: dict[str, Any]) -> dict[str, Any]:
+        if not index:
+            return bodies
+        return with_panel_unit(bodies, self._state_at(0).last_bodies)
+
     def _with_modes(self, index: int, bodies: dict[str, Any]) -> dict[str, Any]:
-        # Device 1's listing is the divider, for either cavity.
-        return with_cavity_modes(self._family, bodies, index, self._state_at(index or 1).listed)
+        state = self._state_at(index)
+        if state.cavity == CAVITY_UPPER:
+            return with_cavity_modes(bodies, False, self._state_at(0).divided)
+        if state.cavity == CAVITY_LOWER:
+            return with_cavity_modes(bodies, True, state.listed)
+        return bodies
 
     def _with_course_defaults(
         self, state: _ApplianceState, bodies: dict[str, Any]
@@ -544,7 +701,7 @@ class LegacyHttpTransport:
             {**state.last_bodies, **bodies},
             {key: value for key, (value, _) in staged.items()},
         )
-        resources = to_resources(context, self._table)
+        resources = to_resources(context, table_for(state.device_type))
         washer = dict(washer)
         for name, kind in _COURSE_DEFAULTS:
             if (_WASHER_WRAPPER, name, None) in staged:
@@ -576,12 +733,13 @@ class LegacyHttpTransport:
         out: dict[str, Any] = {
             "transport": "legacy_http",
             "family": self._family,
-            "family_mapped": is_mapped(self._family),
             "unmapped_resources": sorted(
                 {
                     wrapper
                     for state in states.values()
-                    for wrapper in unmapped_wrappers(state.last_bodies, self._table)
+                    for wrapper in unmapped_wrappers(
+                        state.last_bodies, table_for(state.device_type)
+                    )
                 }
             ),
             "bodies": _resource_bodies(main),
@@ -646,6 +804,11 @@ class LegacyHttpTransport:
         return response.status, body
 
 
+def _record_type(record: Mapping[str, Any]) -> str | None:
+    device_type = record.get("type")
+    return device_type if isinstance(device_type, str) else None
+
+
 def _remaining(deadline: float) -> float:
     """What is left of a shared deadline; spent reads as a timeout."""
     left = deadline - time.monotonic()
@@ -656,16 +819,42 @@ def _remaining(deadline: float) -> float:
 
 def _with_record_description(bodies: dict[str, Any], description: Any) -> dict[str, Any]:
     """`bodies` with a sibling record's description on its Information, when
-    it is that Information's own description plus a suffix (_RECORD_SUFFIX)."""
+    it is that Information's own description plus a suffix (_RECORD_SUFFIX).
+
+    With no Information at all, because its linked read ran out of the
+    sibling's budget on a slow appliance (PR #677), a description that is a
+    plain board token (_RECORD_TOKEN) stands in for it: it says what the
+    sibling is, which the hood slot's bindings depend on."""
+    if not isinstance(description, str):
+        return bodies
     information = bodies.get("Information")
+    if information is None:
+        if not _RECORD_TOKEN.fullmatch(description):
+            return bodies
+        return {**bodies, "Information": {"description": description}}
     if not isinstance(information, dict):
         return bodies
     own = information.get("description")
-    if not (isinstance(own, str) and isinstance(description, str)):
+    if not isinstance(own, str):
         return bodies
     if not (description.startswith(own) and _RECORD_SUFFIX.fullmatch(description[len(own) :])):
         return bodies
     return {**bodies, "Information": {**information, "description": description}}
+
+
+def _with_record_name(bodies: dict[str, Any], name: Any) -> dict[str, Any]:
+    """`bodies` with a sibling record's name (`Hood`, #676), or its type
+    (`Oven`, #674) when it has none, on its Information, which otherwise
+    names only the board it shares with the main unit. It names the
+    sibling's type, not anything the owner sets."""
+    if not (isinstance(name, str) and name):
+        return bodies
+    information = bodies.get("Information")
+    if information is None:
+        information = {}
+    if not isinstance(information, dict):
+        return bodies
+    return {**bodies, "Information": {**information, "deviceName": name}}
 
 
 def _resource_bodies(bodies: Mapping[str, Any]) -> dict[str, Any]:
@@ -678,9 +867,12 @@ def _resource_bodies(bodies: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _index_by_href(table: tuple[Resource, ...]) -> dict[str, Resource]:
-    """Canonical href -> the resource serving it, fanned-out hrefs included,
-    so the two directions can never name different endpoints."""
+@cache
+def _index_by_href(device_type: str | None) -> dict[str, Resource]:
+    """Canonical href -> the resource serving it on `device_type`, fanned-out
+    hrefs included, so the two directions can never name different
+    endpoints."""
+    table = table_for(device_type)
     index = {resource.href: resource for resource in table}
     for resource in table:
         for href in resource.fan_out.values():

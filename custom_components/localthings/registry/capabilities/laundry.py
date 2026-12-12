@@ -10,7 +10,7 @@ control, energy meter) live in common.py, not here.
 
 Resource hrefs seen across laundry dumps:
   /doorled/light/vs/0   -> DOOR_LED (door LED brightness / night light)
-  /settings/sound/*/vs/0-> SOUND_MODE / SOUND_VOLUME
+  /settings/sound/*/vs/0-> SOUND_MODE / SOUND_TONE / SOUND_VOLUME
   /buzzersound/vs/0     -> BUZZER_SOUND (buzzer + optional finish chime)
   /course/vs/0          -> the cycle select + per-family course options
   /wm/editcourse/vs/0   -> live editCourseList that drives the cycle options
@@ -25,8 +25,9 @@ from datetime import time as dt_time
 
 from ... import cloudcourse
 from ...catalog import has_entity_translation
+from ..batch import is_stub_rep
 from ..capability import Capability
-from ..entities import NumberDesc, SelectDesc, SensorDesc, SwitchDesc, TimeDesc
+from ..entities import LightDesc, NumberDesc, SelectDesc, SensorDesc, SwitchDesc, TimeDesc
 from .common import hex_pairs, option_value
 
 _LED_LEVELS = ("Low", "High")
@@ -56,7 +57,7 @@ def _parse_hm(v):
 
 
 def _sound_mode_write(p, rep, href=None):
-    if p not in _SOUND_MODES:
+    if p not in ((rep or {}).get("supportedModes") or _SOUND_MODES):
         return None
     return ["settings", "sound", "mode", "vs", "0"], {"mode": p}
 
@@ -124,8 +125,33 @@ SOUND_MODE = Capability(
             field="mode",
             icon="mdi:volume-high",
             entity_category="config",
-            options=_SOUND_MODES,
+            options_field="supportedModes",
             write_fn=_sound_mode_write,
+        ),
+    ),
+)
+
+
+def _sound_tone_write(p, rep, href=None):
+    if p not in ((rep or {}).get("supportedTones") or ()):
+        return None
+    return ["settings", "sound", "tone", "vs", "0"], {"tone": p}
+
+
+# Which of the device's numbered tones plays in "tone" sound mode. The write
+# mirrors SOUND_MODE's {field: value} shape, inferred from the read alone on
+# the AWM-US-M64-24-WD80 (issue #784) -- needs live confirmation.
+SOUND_TONE = Capability(
+    href="/settings/sound/tone/vs/0",
+    poll_tier="cold",
+    entities=(
+        SelectDesc(
+            key="sound_tone",
+            field="tone",
+            icon="mdi:music-note",
+            entity_category="config",
+            options_field="supportedTones",
+            write_fn=_sound_tone_write,
         ),
     ),
 )
@@ -151,11 +177,43 @@ SOUND_VOLUME = Capability(
 )
 
 # ---------------------------------------------------------------------------
-# /buzzersound/vs/0 -- buzzer volume and (on some units) a separate finish
+# /buzzersound/vs/0 -- Boolean or volume buzzer and (on some units) a separate finish
 # chime. Fields have no 'x.com.samsung.da.' prefix in this resource. Seen on
 # washers and DA_WM_TP1 dryers; the dryer dump carries only setBuzzerSound
 # (no supportedFinishSound), so finish_sound self-gates off there.
 # ---------------------------------------------------------------------------
+
+
+def _buzzer_kind(rep: dict) -> str | None:
+    vocabulary = rep.get("supportedBuzzerSound")
+    if (
+        "setBuzzerSound" not in rep
+        or not isinstance(vocabulary, list)
+        or not vocabulary
+        or not all(isinstance(value, str) and value for value in vocabulary)
+    ):
+        return None
+    normalized = [value.casefold() for value in vocabulary]
+    if len(set(normalized)) != len(normalized):
+        return None
+    if set(normalized) == {"on", "off"}:
+        state = rep["setBuzzerSound"]
+        return "boolean" if isinstance(state, str) and state.casefold() in normalized else None
+    return "select"
+
+
+def _buzzer_switch_value(value):
+    return {"on": True, "off": False}.get(value.casefold()) if isinstance(value, str) else None
+
+
+def _buzzer_switch_write(value, rep, href=None):
+    if value not in ("On", "Off") or _buzzer_kind(rep) != "boolean":
+        return None
+    raw = next(
+        token for token in rep["supportedBuzzerSound"] if token.casefold() == value.casefold()
+    )
+    return ["buzzersound", "vs", "0"], {"setBuzzerSound": raw}
+
 
 BUZZER_SOUND = Capability(
     href="/buzzersound/vs/0",
@@ -165,8 +223,25 @@ BUZZER_SOUND = Capability(
             field="setBuzzerSound",
             icon="mdi:volume-high",
             entity_category="config",
+            # Older boards expose volume levels; only the On/Off vocabulary is Boolean.
+            exists_fn=lambda rep, resources: (
+                not rep or is_stub_rep(rep) or _buzzer_kind(rep) == "select"
+            ),
             options_field="supportedBuzzerSound",
+            late_evidence=True,
             write_fn=lambda p, rep, href=None: (["buzzersound", "vs", "0"], {"setBuzzerSound": p}),
+        ),
+        SwitchDesc(
+            key="buzzer_sound_enabled",
+            translation_key="buzzer_sound",
+            field="setBuzzerSound",
+            icon="mdi:volume-high",
+            entity_category="config",
+            exists_fn=lambda rep, resources: _buzzer_kind(rep) == "boolean",
+            late_evidence=True,
+            value_fn=_buzzer_switch_value,
+            supersedes=(("select", "buzzer_sound"),),
+            write_fn=_buzzer_switch_write,
         ),
         SelectDesc(
             key="finish_sound",
@@ -222,10 +297,10 @@ def cycle_options(resources):
 # WashingTimes_<N> is the count since the last one -- their difference is
 # the "N cycles until due" figure the app shows (verified: 40 - 3 == 37,
 # matching a live app screenshot).
-def drum_clean_cycles_remaining(rep):
+def drum_clean_cycles_remaining(rep, proposal_key="DrumCleanProposal", count_key="WashingTimes"):
     opts = rep.get("x.com.samsung.da.options") or []
-    proposal = option_value(opts, "DrumCleanProposal")
-    washed = option_value(opts, "WashingTimes")
+    proposal = option_value(opts, proposal_key)
+    washed = option_value(opts, count_key)
     if proposal is None or washed is None:
         return None
     try:
@@ -239,8 +314,8 @@ def drum_clean_cycles_remaining(rep):
 # '|'-joined history of every past clean in increasing order. Splitting on
 # '|' and taking the last element handles both shapes identically. No
 # timezone accompanies either shape, so it's treated as UTC.
-def drum_clean_last_cleaned(rep):
-    raw = option_value(rep.get("x.com.samsung.da.options"), "DrumCleanLog")
+def drum_clean_last_cleaned(rep, log_key="DrumCleanLog"):
+    raw = option_value(rep.get("x.com.samsung.da.options"), log_key)
     if not raw:
         return None
     last = raw.rsplit("|", 1)[-1]
@@ -728,11 +803,15 @@ def washer_cycle_fallback(value, resources):
 
 
 def _table_id(resources, table_href):
-    rep = resources.get(table_href) or {}
-    return rep.get("x.com.samsung.da.st.courseTable")
+    hrefs = (table_href,) if isinstance(table_href, str) else table_href
+    for href in hrefs:
+        table = (resources.get(href) or {}).get("x.com.samsung.da.st.courseTable")
+        if isinstance(table, str) and table:
+            return table
+    return None
 
 
-def cycle_select(*, translation_key, icon, table_href=None, display_fn=None):
+def cycle_select(*, translation_key, icon, table_href=None, display_fn=None, variant_fn=None):
     """A 'Cycle' select over /course/vs/0, labelled from `translation_key`.
 
     The option list, current value, and write path are shared across
@@ -748,7 +827,8 @@ def cycle_select(*, translation_key, icon, table_href=None, display_fn=None):
     the same hex code could mean a different course. An absent or
     unrecognized table id falls back to the name-only ``cycle`` key
     instead of borrowing a label from another board generation --
-    translating a new table is a translations-only change.
+    translating a new table is a translations-only change. A tuple of
+    hrefs is tried in order; the first that reports a table wins.
 
     The raw course code remains writable regardless; its display uses
     display_fn when supplied, otherwise it remains raw. display_fn is an
@@ -756,8 +836,9 @@ def cycle_select(*, translation_key, icon, table_href=None, display_fn=None):
     select.py applies it after catalog lookup to both state and options.
 
     Left at its default for dishwasher, which has no equivalent table-id
-    resource and no evidence its codes vary by table the way washer/
-    dryer's do.
+    resource. variant_fn names a model instead: its catalog entry
+    (`dishwasher_cycle_dw8700b`) is used where one exists, the shared
+    translation_key otherwise.
 
     Any cloud "Download" programs the user has discovered and named join the
     same option list, after the local courses -- see the cloud section above.
@@ -773,6 +854,15 @@ def cycle_select(*, translation_key, icon, table_href=None, display_fn=None):
                 return "cycle"
             candidate = f"{translation_key}_{table.lower()}"
             return candidate if has_entity_translation("select", candidate) else "cycle"
+
+    elif variant_fn is not None:
+
+        def key(resources):
+            variant = variant_fn(resources)
+            if not isinstance(variant, str) or not variant:
+                return translation_key
+            candidate = f"{translation_key}_{variant.lower()}"
+            return candidate if has_entity_translation("select", candidate) else translation_key
 
     def options(resources):
         rep = resources.get(cloudcourse.COURSE_HREF) or {}
@@ -810,6 +900,45 @@ def cycle_select(*, translation_key, icon, table_href=None, display_fn=None):
 # prefixes and presence/validation needs on top.
 
 
+# LaundryOutTime_<minutes> is the app's reminder that a finished load is
+# still in the drum, repeated every 30, 60 or 90 minutes; 0 is off (issue
+# #515). A plain one-token write, measured on a WD91N642OOW and a WW6500,
+# and on a TP6X_DRYER DV80M8214AW (#889).
+# Some boards add 128 to the minutes: a WW11DB8B95GBU4 set to 30 then read
+# 158 (#871), as a onebody combo also reports. What the flag means is
+# unconfirmed, so it is masked off and never written.
+_LAUNDRY_OUT_TIMES = ("0", "30", "60", "90")
+_LAUNDRY_OUT_FLAG = 0x80
+
+
+def _laundry_out_time(rep):
+    raw = option_value(rep.get("x.com.samsung.da.options"), "LaundryOutTime")
+    try:
+        minutes = str(int(raw) & ~_LAUNDRY_OUT_FLAG)
+    except (TypeError, ValueError):
+        return None
+    return minutes if minutes in _LAUNDRY_OUT_TIMES else None
+
+
+def _laundry_out_time_write(p, rep, href=None):
+    if p not in _LAUNDRY_OUT_TIMES:
+        return None
+    return ["course", "vs", "0"], {
+        "x.com.samsung.da.options": option_write("LaundryOutTime", p),
+    }
+
+
+LAUNDRY_OUT_TIME = SelectDesc(
+    key="laundry_out_time",
+    icon="mdi:bell-alert-outline",
+    entity_category="config",
+    options=_LAUNDRY_OUT_TIMES,
+    exists_fn=lambda rep, resources: _laundry_out_time(rep) is not None,
+    rep_fn=_laundry_out_time,
+    write_fn=_laundry_out_time_write,
+)
+
+
 def bool_option_write(prefix):
     def write(p, rep, href=None):
         if p not in ("On", "Off"):
@@ -833,6 +962,26 @@ def bool_option_exists(prefix):
     )
 
 
+def bool_option_light(key: str, icon: str, prefix: str) -> LightDesc:
+    """Laundry lamps accept independent writes even with Smart Control off."""
+    token_write = bool_option_write(prefix)
+
+    def write(value, rep, href=None):
+        if not isinstance(value, bool):
+            return None
+        return token_write("On" if value else "Off", rep, href)
+
+    return LightDesc(
+        key=key,
+        icon=icon,
+        dynamic_presence=True,
+        needs_remote_control=False,
+        exists_fn=bool_option_exists(prefix),
+        rep_fn=bool_option_value(prefix),
+        write_fn=write,
+    )
+
+
 def bool_option_switch(
     key,
     icon,
@@ -842,6 +991,7 @@ def bool_option_switch(
     gate_on_presence=False,
     validate_fn=None,
     extra_state_attributes_fn=None,
+    needs_remote_control=True,
 ):
     """A SwitchDesc over a '<prefix>_On'/'<prefix>_Off' options[] token.
 
@@ -863,7 +1013,108 @@ def bool_option_switch(
         write_fn=bool_option_write(prefix),
         validate_fn=validate_fn,
         extra_state_attributes_fn=extra_state_attributes_fn,
+        needs_remote_control=needs_remote_control,
     )
+
+
+def _is_hex(value):
+    return (
+        isinstance(value, str) and bool(value) and all(c in "0123456789abcdefABCDEF" for c in value)
+    )
+
+
+# Availability bytes follow supportedOptions record order, not editCourseList
+# (#511). Extra Rinse and QuickDrive only use a well-formed supportedOptions
+# table; unknown availability leaves the decision to the appliance.
+def course_option_switch(
+    key,
+    icon,
+    prefix,
+    availability_field,
+    *,
+    supported_options_only=False,
+    needs_remote_control=True,
+):
+    """Build a course-dependent toggle from the device's option tokens and bitmap."""
+
+    def _supported_options_table(course_rep):
+        """The supportedOptions hex table, or None when it is missing or
+        malformed."""
+        table = course_rep.get("x.com.samsung.da.supportedOptions")
+        if isinstance(table, list):
+            table = table[0] if table else None
+        return table if _is_hex(table) else None
+
+    def course_supported(rep, resources):
+        """Whether the selected course allows this toggle; None when the
+        availability data can't be resolved (unrecognized course, missing
+        or mismatched-length bitmap)."""
+        opts = rep.get("x.com.samsung.da.options") or []
+        current = option_value(opts, "Course")
+        course_rep = resources.get("/course/vs/0") or {}
+        if supported_options_only:
+            table = _supported_options_table(course_rep)
+            if table is None:
+                return None
+            course_rep = {
+                **course_rep,
+                "x.com.samsung.da.supportedOptions": table,
+            }
+            courses = _course_codes_from_supported_options(course_rep)
+        else:
+            courses = _course_codes_from_supported_options(course_rep) or cycle_options(resources)
+        if not current or current not in courses:
+            return None
+        raw = option_value(opts, availability_field)
+        if supported_options_only:
+            if not _is_hex(raw) or len(raw) % 2:
+                return None
+        elif raw is None:
+            return None
+        pairs = hex_pairs(raw)
+        if len(pairs) != len(courses):
+            return None
+        return pairs[courses.index(current)] == "F0"
+
+    def validate(p, rep, resources):
+        """Reject turning on when the selected course's byte in
+        `availability_field` isn't 'F0'. Turning off is never blocked, and
+        unresolvable data allows the write -- a false rejection is worse
+        than an occasional no-op."""
+        if p != "On":
+            return None
+        supported = course_supported(rep, resources)
+        if supported is False:
+            return f"{key}_unavailable_for_cycle"
+        return None
+
+    def extra_attributes(rep, resources):
+        """Report whether this option is supported for the active course."""
+        supported = course_supported(rep, resources)
+        return {"course_supported": supported}
+
+    return bool_option_switch(
+        key,
+        icon,
+        prefix,
+        entity_category="config",
+        gate_on_presence=True,
+        validate_fn=validate,
+        extra_state_attributes_fn=extra_attributes,
+        needs_remote_control=needs_remote_control,
+    )
+
+
+# Smart-Control-off QuickDrive On/Off writes are confirmed only on
+# WW11DB7B94GEU4 and DV90DB7845GEU4; other token-reporting boards are unverified.
+QUICK_DRIVE = course_option_switch(
+    "quick_drive",
+    "mdi:fast-forward",
+    "QuickDrive",
+    "QuickDriveSet",
+    supported_options_only=True,
+    needs_remote_control=False,
+)
 
 
 # /wm/jobbeginingstatus/vs/0 -- the "why did the cycle not start" reason

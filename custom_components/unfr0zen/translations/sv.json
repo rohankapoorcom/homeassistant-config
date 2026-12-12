@@ -1,0 +1,460 @@
+{
+  "config": {
+    "flow_title": "{thermostat}",
+    "step": {
+      "user": {
+        "title": "Hur Home Assistant når Nest",
+        "menu_options": {
+          "nestlocal": "MQTT",
+          "zigbee2mqtt": "Zigbee2MQTT",
+          "zha": "ZHA",
+          "matter": "Matter"
+        }
+      },
+      "confirm": {
+        "description": "Lägg till {thermostat} i unfr0zen?"
+      },
+      "nestlocal": {
+        "data": {
+          "base": "Ämne"
+        },
+        "data_description": {
+          "base": "Prefix för nestlocal och enhetens serienummer, till exempel nestlocal/02AA01AC123456AB"
+        }
+      },
+      "zigbee2mqtt": {
+        "data": {
+          "base": "Basämne för Zigbee2MQTT"
+        }
+      },
+      "zigbee2mqtt_device": {
+        "data": {
+          "friendly_name": "Termostat"
+        }
+      },
+      "zha": {
+        "data": {
+          "device_id": "Termostat"
+        }
+      },
+      "matter": {
+        "data": {
+          "device_id": "Termostat"
+        }
+      }
+    },
+    "error": {
+      "no_schedule": "Inga heating_times eller temalistor på ämnet: kontrollera prefix och serienummer",
+      "no_device": "Zigbee2MQTT listar ingen Nest med unfr0zen under det basämnet"
+    },
+    "abort": {
+      "already_configured": "Denna Nest har redan lagts till",
+      "mqtt_not_ready": "MQTT är inte konfigurerat i Home Assistant",
+      "no_device": "Ingen Nest med unfr0zen i den integrationen",
+      "not_a_schedule": "Ämnet innehåller inget schema som stöds eller någon temalista"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "name": "Värmeschema"
+      },
+      "hot_water": {
+        "name": "Varmvattenschema"
+      }
+    },
+    "button": {
+      "wake_screen": {
+        "name": "Väck skärmen"
+      }
+    },
+    "select": {
+      "theme": {
+        "name": "Tema för hemskärmen"
+      }
+    },
+    "switch": {
+      "screen_always_on": {
+        "name": "Skärmen alltid på"
+      },
+      "screen_brightness_auto": {
+        "name": "Automatisk ljusstyrka"
+      }
+    },
+    "number": {
+      "screen_brightness": {
+        "name": "Skärmens ljusstyrka"
+      },
+      "screen_timeout": {
+        "name": "Tid innan skärmen släcks"
+      }
+    },
+    "lock": {
+      "temperature_lock": {
+        "name": "Temperaturlås"
+      }
+    },
+    "update": {
+      "theme": {
+        "name": "Tema {theme}"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Ange schema",
+      "description": "Ersätter de angivna dagarna i värmeschemat för Nest, varje dag i sin helhet.",
+      "fields": {
+        "days": {
+          "name": "Dagar",
+          "description": "Per dag (mon till sun) en lista med börvärden, vart och ett med en tid (HH:MM) och en temperatur i °C. Dagar som inte anges behåller sina."
+        }
+      }
+    },
+    "set_hot_water_schedule": {
+      "name": "Ange varmvattenschema",
+      "description": "Ersätter de angivna dagarna i varmvattenschemat för Nest, varje dag i sin helhet.",
+      "fields": {
+        "days": {
+          "name": "Dagar",
+          "description": "Per dag (mon till sun) en lista med på-perioder, var och en med en på- och en av-tid (HH:MM); en av-tid före sin på-tid går över midnatt. Dagar som inte anges behåller sina."
+        }
+      }
+    },
+    "lock_temperature": {
+      "name": "Lås temperatur",
+      "description": "Ställer in låsets PIN och intervall och låser sedan Nest: börvärdet stannar inom intervallet och ändringar på enheten kräver PIN.",
+      "fields": {
+        "code": {
+          "name": "PIN",
+          "description": "Fyra siffror: PIN-koden som ställs in. Utan den behåller Nest sin."
+        },
+        "low": {
+          "name": "Låg",
+          "description": "Intervallets nedre gräns, °C. Ensam håller Nest denna enda temperatur."
+        },
+        "high": {
+          "name": "Hög",
+          "description": "Intervallets övre gräns, °C, minst den nedre."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "hot_water_calendar": {
+      "message": "{entity_id} är en varmvattenkalender: använd unfr0zen.set_hot_water_schedule"
+    },
+    "heating_calendar": {
+      "message": "{entity_id} är en värmekalender: använd unfr0zen.set_schedule"
+    },
+    "not_writable": {
+      "message": "Det här Nest-schemat ({mode}) kan inte ändras från Home Assistant"
+    },
+    "mqtt_nothing": {
+      "message": "Inget schema mottaget via MQTT"
+    },
+    "mqtt_not_taken_schedule": {
+      "message": "Nest tog inte emot schemat: se loggen för nestlocal"
+    },
+    "mqtt_not_taken_hot_water": {
+      "message": "Nest tog inte emot varmvattenschemat: se loggen för nestlocal"
+    },
+    "z2m_nothing": {
+      "message": "Zigbee2MQTT skickade inte {key}"
+    },
+    "z2m_not_taken_schedule": {
+      "message": "Nest tog inte emot schemat via Zigbee2MQTT"
+    },
+    "z2m_not_taken_hot_water": {
+      "message": "Nest tog inte emot varmvattenschemat via Zigbee2MQTT"
+    },
+    "too_many_periods": {
+      "message": "Nest tar högst {max} varmvattenperioder per dag"
+    },
+    "periods_overlap": {
+      "message": "Varmvattenperioder överlappar på {day} kl. {time}"
+    },
+    "period_times": {
+      "message": "{day}: på och av måste vara HH:MM, inte {entry}"
+    },
+    "period_empty": {
+      "message": "{day} {time}: en period stängs av efter att den slås på"
+    },
+    "no_period": {
+      "message": "Ingen varmvattenperiod {uid} i schemat"
+    },
+    "period_whole_days": {
+      "message": "En varmvattenperiod behöver start- och sluttider, inte hela dagar"
+    },
+    "period_whole_minutes": {
+      "message": "En varmvattenperiod börjar och slutar på hela minuter"
+    },
+    "period_order": {
+      "message": "En varmvattenperiod slutar efter att den börjar, inom en dag"
+    },
+    "matter_no_node": {
+      "message": "Matter har ingen nod för enheten {device}: {error}"
+    },
+    "changed_while_editing_schedule": {
+      "message": "Schemat för Nest ändrades medan det redigerades: försök igen"
+    },
+    "changed_while_editing_hot_water": {
+      "message": "Varmvattenschemat för Nest ändrades medan det redigerades: försök igen"
+    },
+    "matter_not_taken_schedule": {
+      "message": "Nest tog inte emot schemat"
+    },
+    "matter_not_taken_hot_water": {
+      "message": "Nest tog inte emot varmvattenschemat"
+    },
+    "matter_no_water_heater": {
+      "message": "Matter-enheten {device} har ingen varmvattenberedare"
+    },
+    "matter_no_endpoint": {
+      "message": "Matter-servern har ingen slutpunkt {endpoint} för Nest: intervjua om enheten"
+    },
+    "nestlocal_too_old": {
+      "message": "nestlocal är för gammal för Matter-schemat: uppdatera den"
+    },
+    "nestlocal_too_old_mqtt": {
+      "message": "nestlocal för gammal för scheman via MQTT: uppdatera den"
+    },
+    "matter_failed": {
+      "message": "Matter: {error}"
+    },
+    "begin_no_answer": {
+      "message": "Nest svarade inte på begäran om att börja skriva schemat"
+    },
+    "begin_refused": {
+      "message": "Nest vägrade börja skriva schemat: {status}"
+    },
+    "commit_no_answer": {
+      "message": "Nest svarade inte på begäran om att bekräfta schemat"
+    },
+    "commit_refused": {
+      "message": "Nest vägrade bekräfta schemat: {status}"
+    },
+    "temp_outside": {
+      "message": "{temp} °C ligger utanför {min}-{max} °C"
+    },
+    "range_gap": {
+      "message": "{low}-{high} °C: det höga värdet måste vara minst {gap} °C över det låga"
+    },
+    "days_object": {
+      "message": "days måste vara ett objekt, till exempel {example}"
+    },
+    "unknown_day": {
+      "message": "Okänd dag {day}: använd {days}"
+    },
+    "day_list": {
+      "message": "{day} måste vara en lista, till exempel {example}"
+    },
+    "not_a_number": {
+      "message": "{day} {time}: {field} {value} är inte ett tal"
+    },
+    "bad_time": {
+      "message": "{day}: tiden {value} är inte HH:MM"
+    },
+    "two_setpoints": {
+      "message": "{day}: två börvärden kl. {time}"
+    },
+    "too_many_setpoints": {
+      "message": "Nest tar högst {max} börvärden per dag"
+    },
+    "no_setpoint": {
+      "message": "Inget börvärde {uid} i schemat"
+    },
+    "setpoint_whole_day": {
+      "message": "Ett börvärde behöver en starttid, inte en hel dag"
+    },
+    "setpoint_whole_minute": {
+      "message": "Ett börvärde börjar på en hel minut"
+    },
+    "title_range": {
+      "message": "Namnge händelsen efter dess låga och höga värde, till exempel 19-24 °C"
+    },
+    "title_temp": {
+      "message": "Namnge händelsen efter dess temperatur, till exempel 20.5 °C"
+    },
+    "weekly_only": {
+      "message": "Schemat för Nest upprepas varje vecka: låt händelsen upprepas varje vecka, utan slut"
+    },
+    "unknown_repeat_day": {
+      "message": "Okänd dag {day} i händelsens upprepning"
+    },
+    "zha_no_cluster": {
+      "message": "ZHA har inget kluster {cluster} för {ieee}: {error}"
+    },
+    "zha_get_refused": {
+      "message": "Nest vägrade Get Weekly Schedule: {response}"
+    },
+    "zha_set_refused": {
+      "message": "Nest vägrade Set Weekly Schedule: {status}"
+    },
+    "zha_hot_water_read": {
+      "message": "Nest läste inte sitt varmvatten för dag {day}: {response}"
+    },
+    "zha_hot_water_refused": {
+      "message": "Nest vägrade varmvattenperioderna {periods}: {status}"
+    },
+    "zha_mixed_week": {
+      "message": "Nests schema ändrades medan det lästes: försök igen"
+    },
+    "lock_unavailable": {
+      "message": "Nests temperaturlås är inte tillgängligt"
+    },
+    "lock_pin_not_settable": {
+      "message": "En PIN kan inte ställas in via Matter: ställ in den på Nest och lås sedan"
+    },
+    "lock_pin_format": {
+      "message": "En PIN är fyra siffror"
+    },
+    "lock_range_value": {
+      "message": "{value} °C ligger utanför {low}–{high} °C i steg om {step}"
+    },
+    "lock_range_order": {
+      "message": "Den nedre gränsen ({low} °C) ligger över den övre ({high} °C)"
+    },
+    "lock_refused": {
+      "message": "Nest avvisade {setting}: {status}"
+    },
+    "lock_needs_pin": {
+      "message": "Nest vägrade låsa: den kräver en PIN, inställd på Nest eller via MQTT eller Zigbee"
+    },
+    "theme_download_failed": {
+      "message": "Det gick inte att ladda ned temapaketet."
+    },
+    "theme_download_http": {
+      "message": "Det gick inte att ladda ned temapaketet (HTTP {status})."
+    },
+    "theme_download_too_large": {
+      "message": "Temapaketet är större än katalogposten tillåter."
+    },
+    "theme_download_timeout": {
+      "message": "Nedladdningen av temat tog för lång tid."
+    },
+    "theme_package_invalid": {
+      "message": "Temats signerade manifest är ogiltigt."
+    },
+    "theme_package_mismatch": {
+      "message": "Det nedladdade temapaketet stämmer inte med sitt signerade manifest."
+    },
+    "theme_cached_package_mismatch": {
+      "message": "Det sparade temapaketet stämmer inte längre med sitt manifest. Avbryt och installera det igen."
+    },
+    "theme_no_response": {
+      "message": "Inget svar från termostaten. Kontrollera anslutningen och försök igen."
+    },
+    "theme_offline": {
+      "message": "Termostaten är offline."
+    },
+    "theme_busy": {
+      "message": "En temaåtgärd pågår redan."
+    },
+    "theme_no_pending": {
+      "message": "Det finns ingen avbruten installation."
+    },
+    "theme_retry_pending": {
+      "message": "Försök igen med den avbrutna åtgärden för att få resultatet."
+    },
+    "theme_resolve_pending": {
+      "message": "Försök igen med eller avbryt den avbrutna åtgärden först."
+    },
+    "theme_catalogue_unavailable": {
+      "message": "Temakatalogen är inte tillgänglig."
+    },
+    "theme_not_in_catalogue": {
+      "message": "Det här temat finns inte längre i katalogen. Uppdatera och försök igen."
+    },
+    "theme_local_conflict": {
+      "message": "Ett av dina egna teman använder redan det här namnet på termostaten."
+    },
+    "theme_already_installed": {
+      "message": "Den här versionen av temat är redan installerad."
+    },
+    "theme_not_installed": {
+      "message": "Det här temat är inte installerat."
+    },
+    "theme_stock_not_removable": {
+      "message": "Temat Original kan inte raderas."
+    },
+    "theme_remove_active": {
+      "message": "Välj ett annat tema innan du raderar det här."
+    },
+    "theme_transfer_stalled": {
+      "message": "Termostaten tar inte längre emot temat. Försök igen för att fortsätta."
+    },
+    "theme_install_unconfirmed": {
+      "message": "Termostaten bekräftade inte installationen."
+    },
+    "theme_wrong_package": {
+      "message": "Termostaten installerade ett annat paket än det som skickades."
+    },
+    "theme_cancel_unconfirmed": {
+      "message": "Termostaten bekräftade inte avbrottet."
+    },
+    "theme_operation_unconfirmed": {
+      "message": "Termostaten bekräftade inte åtgärden."
+    },
+    "theme_reply_invalid": {
+      "message": "Termostatens svar kunde inte läsas. Försök igen med åtgärden."
+    },
+    "theme_select_required": {
+      "message": "Välj en unfr0zen-temaväljare för startskärmen."
+    },
+    "theme_unsupported": {
+      "message": "Den här termostatens firmware stöder inte installation av teman."
+    },
+    "theme_matter_unavailable": {
+      "message": "Installation av teman via Matter är inte tillgänglig. Uppdatera termostatens firmware och kontrollera anslutningen."
+    },
+    "theme_zigbee_unavailable": {
+      "message": "Installation av teman via Zigbee är inte tillgänglig. Kontrollera termostaten och dess Zigbee-anslutning."
+    },
+    "theme_matter_refused": {
+      "message": "Termostaten nekade överföringen av temat via Matter."
+    },
+    "theme_zigbee_refused": {
+      "message": "Termostaten nekade överföringen av temat via Zigbee."
+    },
+    "theme_catalogue_stale": {
+      "message": "Det gick inte att uppdatera katalogen; den senast mottagna visas."
+    },
+    "theme_catalogue_missing": {
+      "message": "Det gick inte att läsa in temakatalogen."
+    },
+    "theme_device_busy": {
+      "message": "Termostaten är upptagen. Försök igen om en stund."
+    },
+    "theme_device_installing": {
+      "message": "En annan installation pågår på termostaten."
+    },
+    "theme_device_unavailable": {
+      "message": "Termostatens temainstallation är inte tillgänglig."
+    },
+    "theme_device_storage_full": {
+      "message": "Termostatens temalagring är full. Radera först ett tema som du inte använder."
+    },
+    "theme_device_no_space": {
+      "message": "Termostaten har inte tillräckligt med ledigt utrymme för det här temat."
+    },
+    "theme_device_cannot_draw": {
+      "message": "Termostaten kunde inte rita det här temat, så det installerades inte."
+    },
+    "theme_device_bad_package": {
+      "message": "Termostaten nekade temapaketet."
+    },
+    "theme_device_changed": {
+      "message": "Temat ändrades på termostaten under tiden. Försök igen."
+    },
+    "theme_device_activation_unconfirmed": {
+      "message": "Termostaten bekräftade inte temabytet."
+    },
+    "theme_device_protocol": {
+      "message": "Termostaten och Home Assistant tappade bort överföringen. Försök igen."
+    },
+    "theme_device_error": {
+      "message": "Termostaten nekade temaåtgärden."
+    }
+  }
+}

@@ -17,13 +17,13 @@ the start button sends it; mid-cook they write straight through, which the
 board keeps.
 """
 
-from datetime import UTC, datetime, timedelta
-
+from ...finish import running_finish
 from ..batch import is_stub_rep
 from ..capability import Capability
 from ..entities import (
     BinarySensorDesc,
     ButtonDesc,
+    LightDesc,
     NumberDesc,
     SelectDesc,
     SensorDesc,
@@ -51,8 +51,8 @@ SETPOINT_STEP_F = 5
 # Mode options seen on NV7000BS-class. No dump exists so this list is
 # inferred from Samsung documentation and firmware observations; the
 # firmware rejects unknown modes, so a missing entry is a coverage gap, not
-# a bug. Fallback only, used when a device's own /mode/vs/0 doesn't report
-# supportedModes at all -- see _oven_mode_options/_oven_mode_write below.
+# a bug. Fallback for boards with modeSpec but no supportedModes; specless
+# boards use cook.startable_modes -- see _oven_mode_choices below.
 _OVEN_MODES = (
     "NoOperation",
     "Bake",
@@ -96,30 +96,9 @@ def _percent(v):
 
 
 def _finish_time(rep):
-    """now() + remainingTime while a cook is running, rounded to the minute.
-
-    Same treatment as operational.py's _finish_time, for the same reason:
-    a range pushes /operational/state/vs/0 every few seconds during a cook
-    (progressPercentage ticks about once per 7-10 s), and its remainingTime
-    only has minute resolution with the seconds parked at ':59', so the
-    unrounded sum drifted by a few seconds per push and crossed the minute
-    boundary back and forth. That was one logbook entry per push (NX60T8311SS,
-    a 15-minute bake). The state gate covers boards that leave a stale
-    remainingTime after the cook ends; this one reports 00:00:00 there."""
-    if _to_ocf(rep.get("x.com.samsung.da.state")) != "active":
-        return None
-    remaining = rep.get("x.com.samsung.da.remainingTime")
-    if not remaining:
-        return None
-    try:
-        h, m, s = remaining.split(":")
-        total_s = int(h) * 3600 + int(m) * 60 + int(s)
-    except (AttributeError, ValueError):
-        return None
-    if total_s == 0:
-        return None
-    finish = datetime.now(UTC) + timedelta(seconds=total_s)
-    return finish.replace(second=0, microsecond=0)
+    """Timed from when the reading arrived (finish.py, #772). Gated on state
+    alone: some boards leave a stale remainingTime after the cook ends."""
+    return running_finish(rep, _to_ocf(rep.get("x.com.samsung.da.state")) == "active")
 
 
 def _op_minutes(op_time):
@@ -197,6 +176,71 @@ def _has_option(prefix):
     )
 
 
+def _has_reservoir(rep, resources):
+    options = rep.get("x.com.samsung.da.options")
+    return is_stub_rep(rep) or (
+        isinstance(options, list)
+        and all(
+            _option_value(options, name) is not None
+            for name in ("waterTankInSwitch", "waterTankOutSwitch")
+        )
+    )
+
+
+def _reservoir_open(options):
+    """NV51K7770S observations confirmed these positions with the door open (#666)."""
+    if not isinstance(options, list):
+        return None
+    switches = {
+        option
+        for option in options
+        if isinstance(option, str)
+        and option.startswith(("waterTankInSwitch_", "waterTankOutSwitch_"))
+    }
+    if switches == {"waterTankInSwitch_On", "waterTankOutSwitch_Off"}:
+        return False
+    if switches == {"waterTankInSwitch_Off", "waterTankOutSwitch_On"}:
+        return True
+    return None
+
+
+def is_tp6x_ov_board(resources):
+    """The NQ70M6650DS combo's 8888 board (#674). It answers every write
+    `204`, but runs a remote cook only once Start is pressed at the panel,
+    and a setpoint written while idle clears the chosen mode."""
+    information = resources.get("/information/vs/0") or {}
+    board = str(information.get("x.com.samsung.da.modelNum", "")).split("|", 1)[0]
+    return board.startswith("TP6X_OV_")
+
+
+def is_empty_legacy_oven_slot(resources):
+    """The blank `/devices/1` a combo's 8888 bridge answers between its
+    microwave (0) and oven (2), and leaves out of `/devices`. The
+    NQ70M6650DS's (#674) has no cavity type or modes and is powered off; the
+    NW9300MD's (#681) has no modes and no Operation at all, only a constant
+    0 degree Temperatures."""
+    mode = resources.get("/mode/vs/0") or {}
+    if mode.get("x.com.samsung.da.supportedModes"):
+        return False
+    if is_tp6x_ov_board(resources):
+        return (
+            _option_value(mode.get("x.com.samsung.da.options"), "DeviceType") == "NULL"
+            and (resources.get("/power/vs/0") or {}).get("x.com.samsung.da.power") == "Off"
+        )
+    # The description stands in when the linked Information read failed
+    # (legacy_http_transport._with_record_description).
+    information = resources.get("/information/vs/0") or {}
+    description = information.get("x.com.samsung.da.description")
+    return (
+        (
+            is_lcd_ov_wall_16k(information.get("x.com.samsung.da.modelNum"))
+            or (isinstance(description, str) and description.startswith("LCD_OV_WALL_16K"))
+        )
+        and "/operational/state/vs/0" not in resources
+        and "/power/vs/0" not in resources
+    )
+
+
 def _option_write(prefix, new_value):
     """A one-token x.com.samsung.da.options write, mirroring
     laundry.option_write. NOT independently confirmed on an oven -- issue
@@ -230,8 +274,13 @@ def _oven_setpoint_write(p, rep, href=None):
     return ["temperatures", "vs", "0"], {"x.com.samsung.da.items": items}
 
 
-def _cook_time_write(p, rep, href=None):
-    """Write operationTime + remainingTime (H:MM:SS) from minutes."""
+def is_lcd_ov_wall_16k(model):
+    """Exact board token used by the NV51K7770S (#572, #662)."""
+    return isinstance(model, str) and model.split("|", 1)[0] == "LCD_OV_WALL_16K"
+
+
+def _cook_time_write(p, rep, href=None, resources=None):
+    """Write the requested cook duration from minutes."""
     try:
         minutes = round(float(p))
     except (TypeError, ValueError):
@@ -240,31 +289,43 @@ def _cook_time_write(p, rep, href=None):
         return None
     h, m = divmod(minutes, 60)
     hms = f"{h:02d}:{m:02d}:00"
-    return ["operational", "state", "vs", "0"], {
-        "x.com.samsung.da.operationTime": hms,
-        "x.com.samsung.da.remainingTime": hms,
-    }
+    body = {"x.com.samsung.da.operationTime": hms}
+    model = ((resources or {}).get("/information/vs/0") or {}).get("x.com.samsung.da.modelNum")
+    # The NV51K7770S answers a running timer edit that also sends
+    # remainingTime with 4.00; operationTime alone is accepted (#662).
+    if not is_lcd_ov_wall_16k(model):
+        body["x.com.samsung.da.remainingTime"] = hms
+    return ["operational", "state", "vs", "0"], body
+
+
+def _oven_mode_choices(resources):
+    """Writable modes: specless ovens use the same policy as cooking preparation."""
+    rep = resources.get("/mode/vs/0") or {}
+    if rep.get(cook.MODE_SPEC) is None:
+        return cook.startable_modes(resources)
+    live = rep.get("x.com.samsung.da.supportedModes")
+    # An empty list is a lower zone with its divider out (cook.share_mode_spec).
+    if not live and not cook.zoned(resources):
+        return list(_OVEN_MODES)
+    return cook.selectable_modes(live or [])
 
 
 def _oven_mode_options(resources):
-    """Live mode list from the device's own /mode/vs/0 supportedModes when
-    it reports one; the NV7000BS-era _OVEN_MODES guess otherwise. Mirrors
-    laundry.py's options_field pattern (buzzer_sound/finish_sound), but
-    needs the callable form rather than options_field because a static
-    fallback has to kick in when the device's own field is absent."""
-    rep = resources.get("/mode/vs/0") or {}
-    live = rep.get("x.com.samsung.da.supportedModes")
-    if not live:
-        return list(_OVEN_MODES)
-    live = cook.selectable_modes(live)
+    choices = _oven_mode_choices(resources)
     # Ranges (every range fixture, plus #404's) and the #277 wall oven idle
     # in NoOperation but leave it out of supportedModes; HA's select drops a
     # current option that isn't in the list, so the idle state showed as
     # Unknown. Listing it makes it selectable too, which _oven_mode_validate
     # turns into a user-facing error rather than a silent no-op.
-    if "NoOperation" in live:
-        return live
-    return ["NoOperation", *live]
+    if "NoOperation" not in choices:
+        choices.insert(0, "NoOperation")
+    rep = resources.get("/mode/vs/0") or {}
+    current = cook.current_mode(resources)
+    # HA needs a panel-started program in the list to display it. The writer
+    # uses only _oven_mode_choices, so this does not enable a write of it.
+    if rep.get(cook.MODE_SPEC) is None and current and current not in choices:
+        choices.append(current)
+    return choices
 
 
 def _oven_mode_validate(p, rep, resources):
@@ -272,17 +333,19 @@ def _oven_mode_validate(p, rep, resources):
     so the idle state displays, not because the oven accepts it as a mode
     (#445 review). Picking it used to fall through to _oven_mode_write's
     None and the coordinator's warning-and-return, so the user saw nothing
-    happen. Every other option in the list came from supportedModes and
-    passes."""
+    happen. Other values pass through to the writer or cooking preparation
+    checks."""
     if p == "NoOperation":
         return "oven_mode_idle_not_selectable"
     return None
 
 
-def _oven_mode_write(p, rep, href=None):
-    live = rep.get("x.com.samsung.da.supportedModes")
-    valid = cook.selectable_modes(live) if live else _OVEN_MODES
-    if p not in valid:
+def _oven_mode_write(p, rep, href=None, resources=None):
+    # The cavity's view, not its raw rep: a zoned lower cavity's modes come
+    # from the board's modeSpec (cook.share_mode_spec).
+    resources = resources or {}
+    view = {**resources, "/mode/vs/0": resources.get("/mode/vs/0") or rep}
+    if p == "NoOperation" or p not in _oven_mode_choices(view):
         return None
     return ["mode", "vs", "0"], {"x.com.samsung.da.modes": [p]}
 
@@ -302,6 +365,28 @@ def _option_switch_write(prefix):
         }
 
     return write
+
+
+# The NI9100DW range reports one AmbientLightingColor_ token and no list of
+# supported colors; these three are the ones its SmartThings app offers, each
+# written and seen to change the light on that range.
+_AMBIENT_LIGHT_COLORS = ("Natural", "Cool", "Warm")
+
+
+def _ambient_light_write(p, rep, href=None):
+    if not isinstance(p, bool) or not rep.get("x.com.samsung.da.options"):
+        return None
+    return ["mode", "vs", "0"], {
+        "x.com.samsung.da.options": _option_write("AmbientLighting", "On" if p else "Off"),
+    }
+
+
+def _ambient_light_color_write(p, rep, href=None):
+    if p not in _AMBIENT_LIGHT_COLORS or not rep.get("x.com.samsung.da.options"):
+        return None
+    return ["mode", "vs", "0"], {
+        "x.com.samsung.da.options": _option_write("AmbientLightingColor", p),
+    }
 
 
 def _mode_setpoint_bounds(rep, resources):
@@ -383,6 +468,7 @@ OVEN_OPERATIONAL_STATE = Capability(
         ),
         NumberDesc(
             key="cook_time",
+            mode="box",
             field="x.com.samsung.da.operationTime",
             unit="min",
             native_min=0,
@@ -403,9 +489,15 @@ OVEN_CAVITY = Capability(
     href="/oven/vs/0",
     poll_tier="hot",
     entities=(
+        # Ready and Preheat from the fixtures, Cooking and Finish from issue
+        # #183's dumps of a timed bake; an unseen value passes through raw via
+        # sensor.py's options property.
         SensorDesc(
             key="oven_state",
             field="x.com.samsung.da.state",
+            device_class="enum",
+            options=("ready", "preheat", "cooking", "finish"),
+            value_fn=lambda v: v.lower() if isinstance(v, str) else v,
         ),
     ),
 )
@@ -428,11 +520,9 @@ _PROBE_ITEM_ID = "1"
 def _probe_item(rep):
     """The food probe's entry in `/temperatures/vs/0`'s items[], or None.
 
-    Keyed by reported id, not position, so a board listing them the other
-    way round can't swap the two readings. That id 1 is the probe is
-    inferred from issue #490's dump, not confirmed: only the cavity with a
-    probe socket reports a second item, and it carries `increment` 1
-    against the cavity's 5.
+    Keyed by id rather than array position: #490's probe cavity alone has
+    item 1 with increment 1 against the cavity's 5. Confirmed on the
+    NV51K7770S with a 150°F target and 107°F current reading (#665).
     """
     for item in rep.get("x.com.samsung.da.items") or []:
         if item.get("x.com.samsung.da.id") == _PROBE_ITEM_ID:
@@ -445,6 +535,44 @@ def _probe_field(rep, field):
     return _int(item.get(field)) if item else None
 
 
+def _probe_target_bounds(rep, resources=None):
+    """(min, max, step) of the probe target from the board's own modeSpec."""
+    return cook.probe_bounds(resources) if resources else None
+
+
+def _probe_target_writable(rep, resources):
+    """A probe is plugged in, the board declares a probe range (none without a
+    modeSpec does) and a cook is under way. The probe's target is a second write
+    after the cavity's own, so it is never offered while the oven is idle."""
+    return (
+        _probe_connected(rep, resources)
+        and cook.probe_bounds(resources) is not None
+        and not cook.is_idle(resources)
+    )
+
+
+def _probe_target_write(p, rep, href=None, resources=None):
+    """Write the probe's target as item 1 of /temperatures/vs/0 on its own,
+    with the item's unit. Item 0 is the cavity's setpoint and is left alone."""
+    try:
+        temp = float(p)
+    except (TypeError, ValueError):
+        return None
+    item = _probe_item(rep)
+    bounds = _probe_target_bounds(rep, resources)
+    if item is None or bounds is None or cook.is_idle(resources or {}):
+        return None
+    min_v, max_v, step_v = bounds
+    value = int(round(temp / step_v) * step_v)
+    if not (min_v <= value <= max_v):
+        return None
+    body_item = {"x.com.samsung.da.id": _PROBE_ITEM_ID, "x.com.samsung.da.desired": str(value)}
+    unit = item.get("x.com.samsung.da.unit")
+    if unit:
+        body_item["x.com.samsung.da.unit"] = unit
+    return ["temperatures", "vs", "0"], {"x.com.samsung.da.items": [body_item]}
+
+
 def _probe_temp_unit(rep):
     item = _probe_item(rep)
     unit = item.get("x.com.samsung.da.unit") if item else None
@@ -454,12 +582,10 @@ def _probe_temp_unit(rep):
 def _probe_connected(rep, resources):
     """True only while a probe is actually plugged in.
 
-    The socket's state lives on a different resource -- `/mode/vs/0`'s
-    options[] carries a `meatprobe_<state>` token -- so an oven with a
-    socket and nothing in it reports a full items[1] reading 0, which as a
-    permanent entity is worse than no entity. Gated on "reports a state and
-    it isn't disconnected" rather than on the connected spelling, which no
-    dump has shown yet.
+    An empty socket can still report zero readings, so use the
+    `meatprobe_<state>` token in `/mode/vs/0`'s options[]. The NV51K7770S
+    confirms connected/disconnected; retain the non-disconnected gate for
+    other boards.
     """
     if _probe_item(rep) is None:
         return False
@@ -488,6 +614,7 @@ OVEN_SETPOINT = Capability(
         # NumberDesc first — test_oven_setpoint_write_is_read_modify_write uses entities[0]
         NumberDesc(
             key="oven_setpoint",
+            mode="box",
             field="x.com.samsung.da.items",
             device_class="temperature",
             unit_fn=_oven_temp_unit,
@@ -514,11 +641,9 @@ OVEN_SETPOINT = Capability(
         ),
         # The food probe rides in the same items[] array as items[1], which
         # was being dropped (issue #490 -- only items[0] was ever read).
-        # Read-only on purpose: nothing in the corpus shows a probe target
-        # write being accepted, and this family discards even ordinary
-        # setpoint writes from idle (docs/investigations/oven-cycle-start.md).
         SensorDesc(
             key="food_probe_temp",
+            dynamic_presence=True,
             device_class="temperature",
             state_class="measurement",
             unit_fn=_probe_temp_unit,
@@ -527,11 +652,34 @@ OVEN_SETPOINT = Capability(
         ),
         SensorDesc(
             key="food_probe_setpoint",
+            dynamic_presence=True,
             device_class="temperature",
             unit_fn=_probe_temp_unit,
             entity_category="diagnostic",
             exists_fn=_probe_connected,
             rep_fn=lambda rep: _probe_field(rep, "x.com.samsung.da.desired"),
+        ),
+        # Item 1 alone is accepted mid-cook on an NV7000BS. It follows the
+        # cavity's setpoint, which idle ovens discard, so it exists only mid-cook.
+        NumberDesc(
+            key="food_probe_target",
+            dynamic_presence=True,
+            mode="box",
+            field="x.com.samsung.da.items",
+            device_class="temperature",
+            unit_fn=_probe_temp_unit,
+            icon="mdi:thermometer-probe",
+            exists_fn=_probe_target_writable,
+            bounds_fn=_probe_target_bounds,
+            value_fn=lambda items: next(
+                (
+                    _int(i.get("x.com.samsung.da.desired"))
+                    for i in items or []
+                    if i.get("x.com.samsung.da.id") == _PROBE_ITEM_ID
+                ),
+                None,
+            ),
+            write_fn=_probe_target_write,
         ),
     ),
 )
@@ -629,6 +777,7 @@ OVEN_PROBE_CURRENT_OCF = Capability(
     entities=(
         SensorDesc(
             key="food_probe_temp",
+            dynamic_presence=True,
             field="temperature",
             device_class="temperature",
             state_class="measurement",
@@ -645,6 +794,7 @@ OVEN_PROBE_DESIRED_OCF = Capability(
     entities=(
         SensorDesc(
             key="food_probe_setpoint",
+            dynamic_presence=True,
             field="temperature",
             device_class="temperature",
             entity_category="diagnostic",
@@ -697,7 +847,7 @@ OVEN_CONNECTED = Capability(
             field="x.com.samsung.da.connected",
             icon="mdi:view-split-horizontal",
             exists_fn=_is_lower_cavity,
-            value_fn=lambda v: v == "On",
+            value_fn=lambda v: {"On": True, "Off": False}.get(v),
         ),
     ),
 )
@@ -725,6 +875,14 @@ OVEN_MODE = Capability(
             validate_fn=_oven_mode_validate,
             cook_param=cook.PARAM_MODE,
         ),
+        BinarySensorDesc(
+            key="reservoir_open",
+            field="x.com.samsung.da.options",
+            device_class="opening",
+            icon="mdi:cup-water",
+            exists_fn=_has_reservoir,
+            value_fn=_reservoir_open,
+        ),
         # No exists_fn on the NV7000BS-class board this was proven against
         # (UpperLamp_ is always in its options[]) -- but issue #300's
         # steam-oven-class WALLOVEN board's options[] has no UpperLamp_
@@ -746,11 +904,46 @@ OVEN_MODE = Capability(
             write_fn=_option_switch_write("UpperLamp"),
             needs_remote_control=False,
         ),
+        # The NI9100DW range's ambient lighting and its two settings. Every
+        # value of all three was written with Remote Control on and changed
+        # the range (the link switch shown toggling in the SmartThings app).
+        # Untried with Remote Control off, so these stay gated for now.
+        LightDesc(
+            key="ambient_light",
+            field="x.com.samsung.da.options",
+            icon="mdi:led-strip-variant",
+            exists_fn=_has_option("AmbientLighting"),
+            value_fn=lambda opts: _option_value(opts, "AmbientLighting") == "On",
+            write_fn=_ambient_light_write,
+        ),
+        SelectDesc(
+            key="ambient_light_color",
+            field="x.com.samsung.da.options",
+            icon="mdi:palette",
+            entity_category="config",
+            options=_AMBIENT_LIGHT_COLORS,
+            exists_fn=_has_option("AmbientLightingColor"),
+            value_fn=lambda opts: _option_value(opts, "AmbientLightingColor"),
+            write_fn=_ambient_light_color_write,
+        ),
+        # The app's "Link to On/Off State": on, the ambient light follows the
+        # range's power; off, it stays lit with the range off.
+        SwitchDesc(
+            key="ambient_light_follows_power",
+            field="x.com.samsung.da.options",
+            icon="mdi:link-variant",
+            entity_category="config",
+            exists_fn=_has_option("LinkToPowerAndAmbientLighting"),
+            value_fn=lambda opts: _option_value(opts, "LinkToPowerAndAmbientLighting") == "On",
+            write_fn=_option_switch_write("LinkToPowerAndAmbientLighting"),
+        ),
         SwitchDesc(
             key="sound",
             field="x.com.samsung.da.options",
             icon="mdi:volume-high",
             entity_category="config",
+            exists_fn=_has_option("Sound"),
+            prune_when_excluded=True,
             value_fn=lambda opts: _option_value(opts, "Sound") == "On",
             write_fn=_option_switch_write("Sound"),
             needs_remote_control=False,

@@ -13,6 +13,7 @@ services (``schlage.get_codes``, ``schlage.add_code``,
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 import logging
@@ -20,6 +21,7 @@ import re
 from typing import Any, cast
 
 from custom_components.keymaster.const import CONF_SLOTS, CONF_START
+from custom_components.keymaster.exceptions import UsercodeReadError
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
@@ -32,9 +34,11 @@ SCHLAGE_DOMAIN = "schlage"
 # Regex to parse the keymaster slot tag from code names.
 # Format: [KM:XX] Friendly Name
 _SLOT_TAG_RE = re.compile(r"^\[KM:(\d+)\]\s*(.*)")
+_UNMANAGEABLE_CODE_NAME_RES = (re.compile(r"^HomeKit-", re.IGNORECASE),)
 
 _TaggedCode = tuple[str, str, int, str]
 _UntaggedCode = tuple[str, str, str]
+_PartitionedCodes = tuple[list[_TaggedCode], list[_UntaggedCode], set[int], int]
 
 
 def _make_tagged_name(slot_num: int, name: str | None = None) -> str:
@@ -53,6 +57,14 @@ def _parse_tag(name: str) -> tuple[int | None, str]:
     if match:
         return int(match.group(1)), match.group(2)
     return None, name
+
+
+def _is_manageable_code(name: str) -> bool:
+    """Return True if *name* appears manageable by keymaster."""
+    # Tagged codes are always managed by Keymaster regardless of their name.
+    if _parse_tag(name)[0] is not None:
+        return True
+    return not any(pattern.match(name) for pattern in _UNMANAGEABLE_CODE_NAME_RES)
 
 
 def _is_masked_pin(pin: str) -> bool:
@@ -82,17 +94,21 @@ def _get_schlage_locks(coordinator: Any) -> Mapping[str, Any] | None:
 
 def _partition_codes(
     codes: dict[str, dict[str, str]],
-) -> tuple[list[_TaggedCode], list[_UntaggedCode], set[int]]:
+) -> _PartitionedCodes:
     """Partition Schlage codes into tagged and untagged collections."""
     assigned_slots: set[int] = set()
     # (code_id, pin, slot, friendly_name)
     tagged: list[_TaggedCode] = []
     # (code_id, pin, original_name)
     untagged: list[_UntaggedCode] = []
+    skipped_unmanageable_count = 0
 
     for code_id, code_data in codes.items():
         name = code_data.get("name", "")
         pin = code_data.get("code", "")
+        if not _is_manageable_code(name):
+            skipped_unmanageable_count += 1
+            continue
         slot_num, friendly_name = _parse_tag(name)
         if slot_num is not None:
             tagged.append((code_id, pin, slot_num, friendly_name))
@@ -100,7 +116,7 @@ def _partition_codes(
         else:
             untagged.append((code_id, pin, name))
 
-    return tagged, untagged, assigned_slots
+    return tagged, untagged, assigned_slots, skipped_unmanageable_count
 
 
 @dataclass
@@ -113,6 +129,7 @@ class SchlageLockProvider(BaseLockProvider):
     """
 
     _schlage_device_id: str | None = field(default=None, init=False, repr=False)
+    _skipped_unmanageable_count: int | None = field(default=None, init=False, repr=False)
 
     @property
     def domain(self) -> str:
@@ -261,10 +278,12 @@ class SchlageLockProvider(BaseLockProvider):
         self._connected = bool(locks and self._schlage_device_id in locks)
         return self._connected
 
-    async def _async_get_codes(self) -> dict[str, dict[str, str]]:
+    async def _async_get_codes(self) -> dict[str, dict[str, str]] | None:
         """Call ``schlage.get_codes`` and return the response dict.
 
-        Returns a dict mapping access-code IDs to ``{"name": ..., "code": ...}``.
+        Returns a dict mapping access-code IDs to ``{"name": ..., "code": ...}``,
+        which is the lock's complete code list.  Returns ``None`` when the
+        service call fails or the response is invalid.
         """
         try:
             response = await self.hass.services.async_call(
@@ -280,16 +299,23 @@ class SchlageLockProvider(BaseLockProvider):
                 e.__class__.__qualname__,
                 e,
             )
-            return {}
+            return None
 
-        if not isinstance(response, dict):
-            return {}
+        if not isinstance(response, dict) or not response:
+            _LOGGER.error("[SchlageProvider] Invalid get_codes response")
+            return None
 
         # Platform entity services wrap the response per entity_id.
         entity_response = response.get(self.lock_entity_id, response)
-        if isinstance(entity_response, dict):
-            return cast(dict[str, dict[str, str]], entity_response)
-        return {}
+        if not isinstance(entity_response, dict) or not all(
+            isinstance(code_data, dict)
+            and isinstance(code_data.get("name"), str)
+            and isinstance(code_data.get("code"), str)
+            for code_data in entity_response.values()
+        ):
+            _LOGGER.error("[SchlageProvider] Invalid get_codes response")
+            return None
+        return cast(dict[str, dict[str, str]], entity_response)
 
     async def _async_delete_code(self, name: str) -> None:
         """Delete a code by its *full* name (including any KM tag)."""
@@ -309,6 +335,19 @@ class SchlageLockProvider(BaseLockProvider):
             service_data={"name": name, "code": code},
             target={"entity_id": self.lock_entity_id},
             blocking=True,
+        )
+
+    def _log_unmanageable_code_count(self, skipped_count: int) -> None:
+        """Log unmanageable code count changes without repeating on every refresh."""
+        if skipped_count == self._skipped_unmanageable_count:
+            return
+
+        self._skipped_unmanageable_count = skipped_count
+        log_method = _LOGGER.warning if skipped_count > 0 else _LOGGER.debug
+        log_method(
+            "[SchlageProvider] Skipped %d Schlage codes that are not managed by keymaster; "
+            "view all codes on the lock in the Schlage integration",
+            skipped_count,
         )
 
     def _append_tagged_codes(
@@ -355,7 +394,16 @@ class SchlageLockProvider(BaseLockProvider):
     async def _async_tag_untagged_code(
         self, original_name: str, pin: str, prospective_slot: int, tagged_name: str
     ) -> bool:
-        """Tag an untagged Schlage code on the lock."""
+        """Tag an untagged Schlage code on the lock.
+
+        Deletes the untagged code first before adding the tagged replacement to prevent
+        duplicate-PIN collisions (schlage_code_exists) with Home Assistant core's Schlage
+        service validator.
+
+        If the tagged add fails, a rollback attempts to re-add the original untagged code.
+        Note: If both the tagged add and the rollback add fail, the original code has already
+        been deleted and cannot be recovered automatically; the code is lost from the lock.
+        """
         if _is_masked_pin(pin):
             _LOGGER.debug(
                 "[SchlageProvider] Skipping untaggable code '%s' (slot %d): "
@@ -366,34 +414,51 @@ class SchlageLockProvider(BaseLockProvider):
             return False
 
         try:
+            await self._async_delete_code(original_name)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            err_msg = "[REDACTED]" if self.redact_slot_names else str(e)
+            _LOGGER.error(
+                "[SchlageProvider] Failed to remove untagged code '%s' before tagging slot %d: %s: %s",
+                self.redact_name(original_name),
+                prospective_slot,
+                e.__class__.__qualname__,
+                err_msg,
+            )
+            return False
+
+        try:
             await self._async_add_code(tagged_name, pin)
-        except HomeAssistantError as e:
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            err_msg = "[REDACTED]" if self.redact_slot_names else str(e)
             _LOGGER.error(
                 "[SchlageProvider] Failed to tag code '%s' for slot %d: %s: %s",
                 self.redact_name(original_name),
                 prospective_slot,
                 e.__class__.__qualname__,
-                e,
+                err_msg,
             )
-            return False
-
-        try:
-            await self._async_delete_code(original_name)
-        except HomeAssistantError as e:
-            _LOGGER.warning(
-                "[SchlageProvider] Tagged code added but failed to delete "
-                "original '%s' for slot %d: %s. Attempting rollback.",
+            _LOGGER.info(
+                "[SchlageProvider] Attempting rollback of untagged code '%s' for slot %d",
                 self.redact_name(original_name),
                 prospective_slot,
-                e,
             )
             try:
-                await self._async_delete_code(tagged_name)
-            except HomeAssistantError:
+                await self._async_add_code(original_name, pin)
+            except asyncio.CancelledError:
+                raise
+            except Exception as rollback_err:  # noqa: BLE001
+                # If rollback also fails, the code has been removed and cannot be recovered.
+                rollback_err_msg = "[REDACTED]" if self.redact_slot_names else str(rollback_err)
                 _LOGGER.error(
-                    "[SchlageProvider] Rollback failed for tagged code '%s'. "
-                    "Lock may have duplicate entries.",
-                    self.redact_name(tagged_name),
+                    "[SchlageProvider] Rollback failed for untagged code '%s' (slot %d): %s: %s",
+                    self.redact_name(original_name),
+                    prospective_slot,
+                    rollback_err.__class__.__qualname__,
+                    rollback_err_msg,
                 )
             return False
 
@@ -406,12 +471,17 @@ class SchlageLockProvider(BaseLockProvider):
         managed_range: set[int],
         slot_start: int,
         result: list[CodeSlot],
-    ) -> None:
-        """Assign virtual slots to untagged codes and append successful tags."""
+    ) -> bool:
+        """Assign virtual slots to untagged codes and append successful tags.
+
+        Returns False if a tagging write failed, since the lock may no
+        longer match the codes that were read.
+        """
         # Assign virtual slots to untagged codes and tag them on the lock.
         # Only codes that are successfully tagged get a managed slot; masked
         # PINs and tagging failures are skipped to avoid slot drift.
         next_slot = slot_start
+        snapshot_current = True
         for _code_id, pin, original_name in untagged:
             if not original_name or not original_name.strip():
                 _LOGGER.debug(
@@ -436,6 +506,9 @@ class SchlageLockProvider(BaseLockProvider):
                 original_name, pin, prospective_slot, tagged_name
             )
             if not tagged_successfully:
+                # Masked PINs are skipped without writing to the lock.
+                if not _is_masked_pin(pin):
+                    snapshot_current = False
                 continue
 
             slot_num = prospective_slot
@@ -456,6 +529,7 @@ class SchlageLockProvider(BaseLockProvider):
                     name=original_name,
                 )
             )
+        return snapshot_current
 
     async def async_get_usercodes(self) -> list[CodeSlot]:
         """Get all user codes from the Schlage lock.
@@ -468,10 +542,18 @@ class SchlageLockProvider(BaseLockProvider):
         Only codes whose slot numbers fall within the configured managed
         range are returned.  Tagged codes outside the range and untagged
         codes that cannot be assigned to a managed slot are left untouched.
+        After a successful read, every other managed slot is reported as
+        vacant (``in_use=False``).
+
+        Raises:
+            UsercodeReadError: The codes could not be read, or a tagging write
+                failed so the lock may no longer match what was read.  Codes
+                that were read are attached as ``observed``.
+
         """
         codes = await self._async_get_codes()
-        if not codes:
-            return []
+        if codes is None:
+            raise UsercodeReadError("Unable to read Schlage codes")
 
         # Determine the managed slot range from the keymaster config.
         slot_start: int = self.keymaster_config_entry.data.get(CONF_START, 1)
@@ -479,17 +561,30 @@ class SchlageLockProvider(BaseLockProvider):
         managed_range = set(range(slot_start, slot_start + slot_count))
 
         result: list[CodeSlot] = []
-        tagged, untagged, assigned_slots = _partition_codes(codes)
+        tagged, untagged, assigned_slots, skipped_count = _partition_codes(codes)
+        self._log_unmanageable_code_count(skipped_count)
         self._append_tagged_codes(tagged, managed_range, slot_start, slot_count, result)
-        await self._async_assign_untagged_codes(
+        snapshot_current = await self._async_assign_untagged_codes(
             untagged, assigned_slots, managed_range, slot_start, result
         )
 
+        if not snapshot_current:
+            raise UsercodeReadError(
+                "Schlage codes changed while tagging untagged codes", observed=result
+            )
+
+        reported = {code_slot.slot_num for code_slot in result}
+        result.extend(
+            CodeSlot(slot_num=slot_num, code=None, in_use=False)
+            for slot_num in sorted(managed_range - reported)
+        )
         return result
 
     async def async_get_usercode(self, slot_num: int) -> CodeSlot | None:
         """Get a specific user code from the lock."""
         codes = await self._async_get_codes()
+        if codes is None:
+            return None
         for code_data in codes.values():
             name = code_data.get("name", "")
             parsed_slot, friendly_name = _parse_tag(name)
@@ -511,44 +606,84 @@ class SchlageLockProvider(BaseLockProvider):
         If a code already exists for the given slot it is replaced.
         """
         codes = await self._async_get_codes()
+        if codes is None:
+            _LOGGER.error(
+                "[SchlageProvider] Unable to read codes before setting slot %s",
+                slot_num,
+            )
+            return False
 
         # Look for an existing code on this slot so we can preserve its
-        # friendly name when the caller doesn't supply one.
+        # friendly name when the caller doesn't supply one, and preserve
+        # the existing PIN for rollback if the replacement add fails.
         existing_full_name: str | None = None
         existing_friendly_name: str | None = None
+        existing_pin: str | None = None
         for code_data in codes.values():
             code_name = code_data.get("name", "")
             parsed_slot, friendly = _parse_tag(code_name)
             if parsed_slot == slot_num:
                 existing_full_name = code_name
                 existing_friendly_name = friendly
+                existing_pin = code_data.get("code")
                 break
 
         effective_name = name or existing_friendly_name
         tagged_name = _make_tagged_name(slot_num, effective_name)
 
+        if existing_full_name:
+            try:
+                await self._async_delete_code(existing_full_name)
+            except HomeAssistantError as e:
+                _LOGGER.error(
+                    "[SchlageProvider] Failed to remove existing code '%s' before updating slot %s: %s",
+                    self.redact_name(existing_full_name),
+                    slot_num,
+                    e,
+                )
+                return False
+
         try:
-            # Add the new code first to avoid data loss if the add fails.
             await self._async_add_code(tagged_name, code)
-        except HomeAssistantError as e:
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            err_msg = "[REDACTED]" if self.redact_slot_names else str(e)
             _LOGGER.error(
                 "[SchlageProvider] Failed to set usercode on slot %s: %s: %s",
                 slot_num,
                 e.__class__.__qualname__,
-                e,
+                err_msg,
             )
+            if existing_full_name:
+                if existing_pin and not _is_masked_pin(existing_pin):
+                    _LOGGER.info(
+                        "[SchlageProvider] Attempting rollback of slot %s to '%s'",
+                        slot_num,
+                        self.redact_name(existing_full_name),
+                    )
+                    try:
+                        await self._async_add_code(existing_full_name, existing_pin)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as rollback_err:  # noqa: BLE001
+                        rollback_err_msg = (
+                            "[REDACTED]" if self.redact_slot_names else str(rollback_err)
+                        )
+                        _LOGGER.error(
+                            "[SchlageProvider] Rollback failed for slot %s: %s: %s",
+                            slot_num,
+                            rollback_err.__class__.__qualname__,
+                            rollback_err_msg,
+                        )
+                else:
+                    _LOGGER.error(
+                        "[SchlageProvider] Existing code '%s' was deleted from slot %s, "
+                        "but cannot be restored because its PIN was missing or masked",
+                        self.redact_name(existing_full_name),
+                        slot_num,
+                    )
             return False
-
-        if existing_full_name and existing_full_name != tagged_name:
-            try:
-                await self._async_delete_code(existing_full_name)
-            except HomeAssistantError as e:
-                _LOGGER.warning(
-                    "[SchlageProvider] Code set on slot %s but failed to remove old entry '%s': %s",
-                    slot_num,
-                    existing_full_name,
-                    e,
-                )
 
         _LOGGER.debug("[SchlageProvider] Set usercode on slot %s", slot_num)
         return True
@@ -556,6 +691,12 @@ class SchlageLockProvider(BaseLockProvider):
     async def async_clear_usercode(self, slot_num: int) -> bool:
         """Clear user code from a virtual slot."""
         codes = await self._async_get_codes()
+        if codes is None:
+            _LOGGER.error(
+                "[SchlageProvider] Unable to read codes before clearing slot %s",
+                slot_num,
+            )
+            return False
         target_name: str | None = None
         for code_data in codes.values():
             parsed_slot, _ = _parse_tag(code_data.get("name", ""))

@@ -1,0 +1,460 @@
+{
+  "config": {
+    "flow_title": "{thermostat}",
+    "step": {
+      "user": {
+        "title": "Hoe Home Assistant de Nest bereikt",
+        "menu_options": {
+          "nestlocal": "MQTT",
+          "zigbee2mqtt": "Zigbee2MQTT",
+          "zha": "ZHA",
+          "matter": "Matter"
+        }
+      },
+      "confirm": {
+        "description": "{thermostat} toevoegen aan unfr0zen?"
+      },
+      "nestlocal": {
+        "data": {
+          "base": "Topic"
+        },
+        "data_description": {
+          "base": "Het prefix van nestlocal en het serienummer van het apparaat, zoals nestlocal/02AA01AC123456AB"
+        }
+      },
+      "zigbee2mqtt": {
+        "data": {
+          "base": "Zigbee2MQTT-basistopic"
+        }
+      },
+      "zigbee2mqtt_device": {
+        "data": {
+          "friendly_name": "Thermostaat"
+        }
+      },
+      "zha": {
+        "data": {
+          "device_id": "Thermostaat"
+        }
+      },
+      "matter": {
+        "data": {
+          "device_id": "Thermostaat"
+        }
+      }
+    },
+    "error": {
+      "no_schedule": "Geen heating_times of thema-inventaris op dit topic: controleer het voorvoegsel en serienummer",
+      "no_device": "Zigbee2MQTT toont geen unfr0zen-Nest onder dat basistopic"
+    },
+    "abort": {
+      "already_configured": "Deze Nest is al toegevoegd",
+      "mqtt_not_ready": "MQTT is niet ingesteld in Home Assistant",
+      "no_device": "Geen unfr0zen-Nest in die integratie",
+      "not_a_schedule": "Dit topic bevat geen ondersteund schema of thema-inventaris"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "name": "Verwarmingsschema"
+      },
+      "hot_water": {
+        "name": "Warmwaterschema"
+      }
+    },
+    "button": {
+      "wake_screen": {
+        "name": "Scherm wekken"
+      }
+    },
+    "select": {
+      "theme": {
+        "name": "Thema van het startscherm"
+      }
+    },
+    "switch": {
+      "screen_always_on": {
+        "name": "Scherm altijd aan"
+      },
+      "screen_brightness_auto": {
+        "name": "Automatische schermhelderheid"
+      }
+    },
+    "number": {
+      "screen_brightness": {
+        "name": "Schermhelderheid"
+      },
+      "screen_timeout": {
+        "name": "Time-out van het scherm"
+      }
+    },
+    "lock": {
+      "temperature_lock": {
+        "name": "Temperatuurvergrendeling"
+      }
+    },
+    "update": {
+      "theme": {
+        "name": "Thema {theme}"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Schema instellen",
+      "description": "Vervangt de genoemde dagen van het verwarmingsschema van de Nest, elke dag in zijn geheel.",
+      "fields": {
+        "days": {
+          "name": "Dagen",
+          "description": "Per dag (mon tot sun) een lijst schakelmomenten, elk met een tijd (HH:MM) en een temperatuur in °C. Niet genoemde dagen houden de hunne."
+        }
+      }
+    },
+    "set_hot_water_schedule": {
+      "name": "Warmwaterschema instellen",
+      "description": "Vervangt de genoemde dagen van het warmwaterschema van de Nest, elke dag in zijn geheel.",
+      "fields": {
+        "days": {
+          "name": "Dagen",
+          "description": "Per dag (mon tot sun) een lijst aan-periodes, elk met een aan- en een uittijd (HH:MM); een uittijd vóór de aantijd loopt door na middernacht. Niet genoemde dagen houden de hunne."
+        }
+      }
+    },
+    "lock_temperature": {
+      "name": "Temperatuur vergrendelen",
+      "description": "Stelt de pincode en het bereik van de vergrendeling in en vergrendelt dan de Nest: zijn instelling blijft binnen het bereik en wijzigen op het apparaat vraagt de pincode.",
+      "fields": {
+        "code": {
+          "name": "Pincode",
+          "description": "Vier cijfers: de in te stellen pincode. Zonder houdt de Nest de zijne."
+        },
+        "low": {
+          "name": "Laag",
+          "description": "De ondergrens van het bereik, °C. Alleen houdt de Nest deze ene temperatuur."
+        },
+        "high": {
+          "name": "Hoog",
+          "description": "De bovengrens van het bereik, °C, minstens de ondergrens."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "hot_water_calendar": {
+      "message": "{entity_id} is een warmwateragenda: gebruik unfr0zen.set_hot_water_schedule"
+    },
+    "heating_calendar": {
+      "message": "{entity_id} is een verwarmingsagenda: gebruik unfr0zen.set_schedule"
+    },
+    "not_writable": {
+      "message": "Dit Nest-schema ({mode}) kan niet vanuit Home Assistant worden gewijzigd"
+    },
+    "mqtt_nothing": {
+      "message": "Geen schema ontvangen via MQTT"
+    },
+    "mqtt_not_taken_schedule": {
+      "message": "De Nest heeft het schema niet overgenomen: zie het log van nestlocal"
+    },
+    "mqtt_not_taken_hot_water": {
+      "message": "De Nest heeft het warmwaterschema niet overgenomen: zie het log van nestlocal"
+    },
+    "z2m_nothing": {
+      "message": "Zigbee2MQTT heeft {key} niet verzonden"
+    },
+    "z2m_not_taken_schedule": {
+      "message": "De Nest heeft het schema via Zigbee2MQTT niet overgenomen"
+    },
+    "z2m_not_taken_hot_water": {
+      "message": "De Nest heeft het warmwaterschema via Zigbee2MQTT niet overgenomen"
+    },
+    "too_many_periods": {
+      "message": "De Nest accepteert hoogstens {max} warmwaterperiodes per dag"
+    },
+    "periods_overlap": {
+      "message": "Warmwaterperiodes overlappen op {day} om {time}"
+    },
+    "period_times": {
+      "message": "{day}: aan en uit moeten HH:MM zijn, niet {entry}"
+    },
+    "period_empty": {
+      "message": "{day} {time}: een periode eindigt na het begin"
+    },
+    "no_period": {
+      "message": "Geen warmwaterperiode {uid} in het schema"
+    },
+    "period_whole_days": {
+      "message": "Een warmwaterperiode heeft begin- en eindtijden nodig, geen hele dagen"
+    },
+    "period_whole_minutes": {
+      "message": "Een warmwaterperiode begint en eindigt op hele minuten"
+    },
+    "period_order": {
+      "message": "Een warmwaterperiode eindigt na het begin, binnen een dag"
+    },
+    "matter_no_node": {
+      "message": "Matter heeft geen node voor apparaat {device}: {error}"
+    },
+    "changed_while_editing_schedule": {
+      "message": "Het schema van de Nest is tijdens het bewerken gewijzigd: probeer het opnieuw"
+    },
+    "changed_while_editing_hot_water": {
+      "message": "Het warmwaterschema van de Nest is tijdens het bewerken gewijzigd: probeer het opnieuw"
+    },
+    "matter_not_taken_schedule": {
+      "message": "De Nest heeft het schema niet overgenomen"
+    },
+    "matter_not_taken_hot_water": {
+      "message": "De Nest heeft het warmwaterschema niet overgenomen"
+    },
+    "matter_no_water_heater": {
+      "message": "Matter-apparaat {device} heeft geen waterverwarmer"
+    },
+    "matter_no_endpoint": {
+      "message": "De Matter-server heeft geen endpoint {endpoint} van de Nest: interview het apparaat opnieuw"
+    },
+    "nestlocal_too_old": {
+      "message": "nestlocal is te oud voor het Matter-schema: werk het bij"
+    },
+    "nestlocal_too_old_mqtt": {
+      "message": "nestlocal te oud voor schema's via MQTT: werk het bij"
+    },
+    "matter_failed": {
+      "message": "Matter: {error}"
+    },
+    "begin_no_answer": {
+      "message": "De Nest heeft niet geantwoord op het verzoek om het schrijven van het schema te starten"
+    },
+    "begin_refused": {
+      "message": "De Nest weigerde het schrijven van het schema te starten: {status}"
+    },
+    "commit_no_answer": {
+      "message": "De Nest heeft niet geantwoord op het verzoek om het schema vast te leggen"
+    },
+    "commit_refused": {
+      "message": "De Nest weigerde het schema vast te leggen: {status}"
+    },
+    "temp_outside": {
+      "message": "{temp} °C ligt buiten {min}-{max} °C"
+    },
+    "range_gap": {
+      "message": "{low}-{high} °C: de hoge waarde moet {gap} °C of meer boven de lage liggen"
+    },
+    "days_object": {
+      "message": "days moet een object zijn, zoals {example}"
+    },
+    "unknown_day": {
+      "message": "Onbekende dag {day}: gebruik {days}"
+    },
+    "day_list": {
+      "message": "{day} moet een lijst zijn, zoals {example}"
+    },
+    "not_a_number": {
+      "message": "{day} {time}: {field} {value} is geen getal"
+    },
+    "bad_time": {
+      "message": "{day}: tijd {value} is geen HH:MM"
+    },
+    "two_setpoints": {
+      "message": "{day}: twee schakelmomenten om {time}"
+    },
+    "too_many_setpoints": {
+      "message": "De Nest accepteert hoogstens {max} schakelmomenten per dag"
+    },
+    "no_setpoint": {
+      "message": "Geen schakelmoment {uid} in het schema"
+    },
+    "setpoint_whole_day": {
+      "message": "Een schakelmoment heeft een begintijd nodig, geen hele dag"
+    },
+    "setpoint_whole_minute": {
+      "message": "Een schakelmoment begint op een hele minuut"
+    },
+    "title_range": {
+      "message": "Noem de gebeurtenis naar de lage en hoge waarde, zoals 19-24 °C"
+    },
+    "title_temp": {
+      "message": "Noem de gebeurtenis naar de temperatuur, zoals 20,5 °C"
+    },
+    "weekly_only": {
+      "message": "Het schema van de Nest herhaalt zich elke week: laat de gebeurtenis wekelijks herhalen, zonder einde"
+    },
+    "unknown_repeat_day": {
+      "message": "Onbekende dag {day} in de herhaling van de gebeurtenis"
+    },
+    "zha_no_cluster": {
+      "message": "ZHA heeft geen cluster {cluster} voor {ieee}: {error}"
+    },
+    "zha_get_refused": {
+      "message": "De Nest weigerde Get Weekly Schedule: {response}"
+    },
+    "zha_set_refused": {
+      "message": "De Nest weigerde Set Weekly Schedule: {status}"
+    },
+    "zha_hot_water_read": {
+      "message": "De Nest las zijn warm water voor dag {day} niet: {response}"
+    },
+    "zha_hot_water_refused": {
+      "message": "De Nest weigerde de warmwaterperiodes {periods}: {status}"
+    },
+    "zha_mixed_week": {
+      "message": "Het schema van de Nest veranderde tijdens het lezen: probeer het opnieuw"
+    },
+    "lock_unavailable": {
+      "message": "De temperatuurvergrendeling van de Nest is niet beschikbaar"
+    },
+    "lock_pin_not_settable": {
+      "message": "Via Matter kan geen pincode worden ingesteld: stel hem in op de Nest en vergrendel dan"
+    },
+    "lock_pin_format": {
+      "message": "Een pincode heeft vier cijfers"
+    },
+    "lock_range_value": {
+      "message": "{value} °C ligt buiten {low}–{high} °C in stappen van {step}"
+    },
+    "lock_range_order": {
+      "message": "De ondergrens ({low} °C) ligt boven de bovengrens ({high} °C)"
+    },
+    "lock_refused": {
+      "message": "De Nest weigerde {setting}: {status}"
+    },
+    "lock_needs_pin": {
+      "message": "De Nest weigerde te vergrendelen: hij vraagt een pincode, ingesteld op de Nest of via MQTT of Zigbee"
+    },
+    "theme_download_failed": {
+      "message": "Het themapakket kon niet worden gedownload."
+    },
+    "theme_download_http": {
+      "message": "Het themapakket kon niet worden gedownload (HTTP {status})."
+    },
+    "theme_download_too_large": {
+      "message": "Het themapakket is groter dan zijn catalogusvermelding toestaat."
+    },
+    "theme_download_timeout": {
+      "message": "Het downloaden van het thema duurde te lang."
+    },
+    "theme_package_invalid": {
+      "message": "Het ondertekende manifest van het thema is ongeldig."
+    },
+    "theme_package_mismatch": {
+      "message": "Het gedownloade themapakket komt niet overeen met zijn ondertekende manifest."
+    },
+    "theme_cached_package_mismatch": {
+      "message": "Het opgeslagen themapakket komt niet meer overeen met zijn manifest. Annuleer en installeer het opnieuw."
+    },
+    "theme_no_response": {
+      "message": "Geen antwoord van de thermostaat. Controleer de verbinding en probeer het opnieuw."
+    },
+    "theme_offline": {
+      "message": "De thermostaat is offline."
+    },
+    "theme_busy": {
+      "message": "Er loopt al een themabewerking."
+    },
+    "theme_no_pending": {
+      "message": "Er is geen onderbroken installatie."
+    },
+    "theme_retry_pending": {
+      "message": "Probeer de onderbroken bewerking opnieuw om het resultaat te krijgen."
+    },
+    "theme_resolve_pending": {
+      "message": "Probeer eerst de onderbroken bewerking opnieuw of annuleer ze."
+    },
+    "theme_catalogue_unavailable": {
+      "message": "De themacatalogus is niet beschikbaar."
+    },
+    "theme_not_in_catalogue": {
+      "message": "Dit thema staat niet meer in de catalogus. Laad opnieuw en probeer het nog eens."
+    },
+    "theme_local_conflict": {
+      "message": "Een eigen thema gebruikt deze naam al op de thermostaat."
+    },
+    "theme_already_installed": {
+      "message": "Deze versie van het thema is al geïnstalleerd."
+    },
+    "theme_not_installed": {
+      "message": "Dit thema is niet geïnstalleerd."
+    },
+    "theme_stock_not_removable": {
+      "message": "Het thema Origineel kan niet worden verwijderd."
+    },
+    "theme_remove_active": {
+      "message": "Kies een ander thema voordat je dit verwijdert."
+    },
+    "theme_transfer_stalled": {
+      "message": "De thermostaat neemt het thema niet meer aan. Probeer opnieuw om verder te gaan."
+    },
+    "theme_install_unconfirmed": {
+      "message": "De thermostaat heeft de installatie niet bevestigd."
+    },
+    "theme_wrong_package": {
+      "message": "De thermostaat heeft een ander pakket geïnstalleerd dan het verzonden pakket."
+    },
+    "theme_cancel_unconfirmed": {
+      "message": "De thermostaat heeft het annuleren niet bevestigd."
+    },
+    "theme_operation_unconfirmed": {
+      "message": "De thermostaat heeft de bewerking niet bevestigd."
+    },
+    "theme_reply_invalid": {
+      "message": "Het antwoord van de thermostaat is onleesbaar. Probeer de bewerking opnieuw."
+    },
+    "theme_select_required": {
+      "message": "Kies een unfr0zen-themakeuze voor het startscherm."
+    },
+    "theme_unsupported": {
+      "message": "De firmware van deze thermostaat ondersteunt het installeren van thema's niet."
+    },
+    "theme_matter_unavailable": {
+      "message": "Thema's installeren via Matter is niet beschikbaar. Werk de firmware van de thermostaat bij en controleer de verbinding."
+    },
+    "theme_zigbee_unavailable": {
+      "message": "Thema's installeren via Zigbee is niet beschikbaar. Controleer de thermostaat en zijn Zigbee-verbinding."
+    },
+    "theme_matter_refused": {
+      "message": "De thermostaat weigerde de themaoverdracht via Matter."
+    },
+    "theme_zigbee_refused": {
+      "message": "De thermostaat weigerde de themaoverdracht via Zigbee."
+    },
+    "theme_catalogue_stale": {
+      "message": "De catalogus kon niet worden vernieuwd; de laatst ontvangen wordt getoond."
+    },
+    "theme_catalogue_missing": {
+      "message": "De themacatalogus kon niet worden geladen."
+    },
+    "theme_device_busy": {
+      "message": "De thermostaat is bezig. Probeer het zo opnieuw."
+    },
+    "theme_device_installing": {
+      "message": "Er loopt al een andere installatie op de thermostaat."
+    },
+    "theme_device_unavailable": {
+      "message": "Het themaprogramma van de thermostaat is niet beschikbaar."
+    },
+    "theme_device_storage_full": {
+      "message": "De themaopslag van de thermostaat is vol. Verwijder eerst een thema dat je niet gebruikt."
+    },
+    "theme_device_no_space": {
+      "message": "De thermostaat heeft niet genoeg vrije ruimte voor dit thema."
+    },
+    "theme_device_cannot_draw": {
+      "message": "De thermostaat kon dit thema niet tekenen, dus het is niet geïnstalleerd."
+    },
+    "theme_device_bad_package": {
+      "message": "De thermostaat weigerde het themapakket."
+    },
+    "theme_device_changed": {
+      "message": "Het thema is intussen op de thermostaat veranderd. Probeer het opnieuw."
+    },
+    "theme_device_activation_unconfirmed": {
+      "message": "De thermostaat heeft de themawissel niet bevestigd."
+    },
+    "theme_device_protocol": {
+      "message": "De thermostaat en Home Assistant zijn de overdracht kwijt. Probeer het opnieuw."
+    },
+    "theme_device_error": {
+      "message": "De thermostaat weigerde de themabewerking."
+    }
+  }
+}

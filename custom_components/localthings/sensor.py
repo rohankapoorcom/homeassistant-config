@@ -3,26 +3,39 @@
 from __future__ import annotations
 
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import cast
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    RestoreSensor,
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
+from . import finish
 from .const import (
     CONF_FINISH_TIME_HYSTERESIS_MINUTES,
     DEFAULT_FINISH_TIME_HYSTERESIS_MINUTES,
     DOMAIN,
 )
 from .coordinator import LocalThingsCoordinator
-from .entity import LocalThingsEntity, _is_included
+from .entity import LocalThingsEntity, async_add_bound_entities
 from .observe import MODE_OBSERVE, MODE_POLL
 from .registry.entities import SensorDesc
+from .registry.subdevices import MAIN
+
+# finish_time's deadband as a share of what remains, and its floor, which
+# absorbs a seconds board's arrival jitter near the end (#772).
+_DEADBAND_FRACTION = 0.05
+_DEADBAND_FLOOR = timedelta(seconds=2)
 
 
 async def async_setup_entry(
@@ -31,13 +44,17 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: LocalThingsCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[SensorEntity] = [
-        LocalThingsSensor(coordinator, b)
-        for b in coordinator.bound
-        if isinstance(b.desc, SensorDesc) and _is_included(b, coordinator)
-    ]
-    entities.append(LocalThingsConnectionModeSensor(coordinator))
-    async_add_entities(entities)
+    async_add_bound_entities(
+        entry,
+        coordinator,
+        async_add_entities,
+        lambda b: isinstance(b.desc, SensorDesc),
+        lambda b: LocalThingsSensor(coordinator, b),
+        extra=(
+            LocalThingsConnectionModeSensor(coordinator),
+            LocalThingsLastResponseSensor(coordinator),
+        ),
+    )
 
 
 class LocalThingsSensor(LocalThingsEntity, SensorEntity):
@@ -154,30 +171,28 @@ class LocalThingsSensor(LocalThingsEntity, SensorEntity):
 
     def _apply_hysteresis(self, raw):
         """Hold the last value this entity actually reported until a new one
-        differs by at least the configured threshold, regardless of how long
-        that difference has been building up (this is a deadband, not a
-        time-based debounce).
+        differs by at least the threshold (a deadband, not a debounce).
 
-        Values like finish_time are `now() + remaining`, recomputed from
-        scratch every poll -- both wall-clock drift between the device's own
-        remaining-time updates and the device revising its own estimate mid-
-        cycle produce a stream of small, real changes that are individually
-        meaningless but each trigger a recorder/logbook entry. A cycle
-        ending (raw is None) or starting (cache empty) always passes through
-        immediately -- only in-between jitter while a value already exists
-        on both sides gets held back.
+        finish_time is timed from each reading's arrival (finish.py), so what
+        is left to absorb is the appliance revising its own estimate (#239).
+        The threshold scales with the cycle -- about 5% of what remains, at
+        least the board's resolution -- with the option as its ceiling, so a
+        two-hour wash still gets 3 minutes and a three-minute cook a few
+        seconds (#772). A cycle ending or starting always passes through.
         """
         assert self.coordinator.config_entry is not None
-        threshold_min = self.coordinator.config_entry.options.get(
+        ceiling_min = self.coordinator.config_entry.options.get(
             CONF_FINISH_TIME_HYSTERESIS_MINUTES, DEFAULT_FINISH_TIME_HYSTERESIS_MINUTES
         )
-        if (
-            threshold_min
-            and raw is not None
-            and self._hysteresis_value is not None
-            and abs(raw - self._hysteresis_value) < timedelta(minutes=threshold_min)
-        ):
-            return self._hysteresis_value
+        if ceiling_min and raw is not None and self._hysteresis_value is not None:
+            rep = self.coordinator.entity_rep(self._bound.href)
+            remaining = max(raw - dt_util.utcnow(), timedelta(0))
+            floor = max(finish.resolution(rep), _DEADBAND_FLOOR)
+            threshold = min(
+                timedelta(minutes=ceiling_min), max(floor, remaining * _DEADBAND_FRACTION)
+            )
+            if abs(raw - self._hysteresis_value) < threshold:
+                return self._hysteresis_value
         self._hysteresis_value = raw
         return raw
 
@@ -200,8 +215,52 @@ class LocalThingsConnectionModeSensor(CoordinatorEntity[LocalThingsCoordinator],
 
     @property
     def device_info(self) -> DeviceInfo:
-        return self.coordinator.device_info
+        return self.coordinator.device_info_for(MAIN)
+
+    @property
+    def available(self) -> bool:
+        # A TV switched off is not a failed update (coordinator._device_unreachable).
+        return super().available and not self.coordinator.av.unreachable()
 
     @property
     def native_value(self) -> str:
         return self.coordinator.observe_mode
+
+
+class LocalThingsLastResponseSensor(CoordinatorEntity[LocalThingsCoordinator], RestoreSensor):
+    """When the appliance last answered a poll or sent a notification (issue
+    #648). Entities keep their last values while it is unreachable (issue
+    #295), so this is how an automation tells stale values from live ones.
+    Stays available, and is restored across a restart, for the same reason;
+    disabled by default like the connection-mode sensor."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "last_response"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, coordinator: LocalThingsCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{DOMAIN}_{coordinator.device_key}_last_response"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # A restart while the appliance is dark would otherwise read unknown
+        # next to entities rehydrated with stale values.
+        if self.coordinator.last_response is None:
+            last = await self.async_get_last_sensor_data()
+            if last is not None and isinstance(last.native_value, datetime):
+                self.coordinator.last_response = last.native_value
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return self.coordinator.device_info_for(MAIN)
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.last_response

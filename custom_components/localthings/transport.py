@@ -15,12 +15,13 @@ from __future__ import annotations
 import ipaddress
 import time
 import zlib
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Protocol
+from uuid import UUID
 
 import cbor2
 from smartthings_local.protocol.auth import AuthenticationProvider
-from smartthings_local.protocol.dtls_session import DtlsCoapSession
+from smartthings_local.protocol.dtls_session import ConnectCancellation, DtlsCoapSession
 
 from .const import (
     CONF_DEVICE_TOKEN,
@@ -35,35 +36,58 @@ from .const import (
 )
 from .session import authentication_provider_from_entry, entry_endpoint
 
+# Ports for a host whose last octet another entry's host shares (#918): above
+# every last-octet port, up to the top of the range.
+_SHARED_OCTET_BASE = DTLS_LOCAL_PORT_BASE + 256
+_SHARED_OCTET_SPAN = 65536 - _SHARED_OCTET_BASE
 
-def local_source_port(host: str) -> int:
+
+def earlier_hosts(entries: Iterable[Any], entry: Any = None) -> list[str]:
+    """The hosts of the config entries set up before `entry`, for
+    local_source_port; every entry's host when `entry` is None (a new one)."""
+
+    def _order(e: Any) -> tuple:
+        return (e.created_at, e.entry_id)
+
+    return [
+        e.data["host"]
+        for e in entries
+        if "host" in e.data
+        and (entry is None or (e.entry_id != entry.entry_id and _order(e) < _order(entry)))
+    ]
+
+
+def _octet_port(host: str) -> int:
+    try:
+        offset = int(ipaddress.IPv4Address(host)) & 0xFF
+    except (ipaddress.AddressValueError, ValueError):
+        offset = zlib.crc32(host.encode()) & 0xFF
+    return DTLS_LOCAL_PORT_BASE + offset
+
+
+def local_source_port(host: str, earlier: Iterable[str] = ()) -> int:
     """Deterministic UDP source port for this device's DTLS socket.
 
     This firmware's peer table has no cap, no idle timeout and no LRU, so
     reconnecting from a fresh ephemeral port each time leaves the old entry
     live and accumulates contexts. Reconnecting over an entry the device
     still holds destroys the stale peer instead, because a ClientHello is
-    not application data it can read (issue #486, correcting an earlier
-    RFC 6347 §4.2.8 rationale that does not apply to this stack). See
-    DTLS_LOCAL_PORT_BASE. Requires smartthings-local >= 0.1.1. Shared by the
-    coordinator and the config flow, so setup attempts land on the same peer
-    entry the entry's session later replaces (issue #504).
+    not application data it can read (issue #486). Shared by the coordinator
+    and the config flow, so setup attempts land on the same peer entry the
+    entry's session later replaces (issue #504).
 
-    Must stay unique per device on this host too. That used to be load-
-    bearing for demuxing: an unconnected socket handed every device's
-    datagrams to whichever recvfrom() happened to be listening on their
-    shared port. smartthings-local >= 0.1.3 connect()s its UDP socket
-    instead (see endpoint.py's open_connected_udp_socket), so the kernel
-    already filters incoming datagrams to each session's own resolved peer
-    -- but a distinct port per device keeps that guarantee from ever
-    depending on it, and keeps captures/logs unambiguous. Last IPv4 octet
-    as offset for the common case; a stable CRC32 fold otherwise.
+    The port is DTLS_LOCAL_PORT_BASE plus the last IPv4 octet (a CRC32 fold
+    for a hostname), and must be unique among this host's sessions: two
+    devices on one port broke each other's sessions every reconnect (#918).
+    `earlier` are the hosts of the entries set up before this one
+    (earlier_hosts); when one shares this host's port, this host takes a
+    CRC32-derived port above that range instead. Only the newer device of
+    a colliding pair moves, so adding a device never moves an existing one.
     """
-    try:
-        offset = int(ipaddress.IPv4Address(host)) & 0xFF
-    except (ipaddress.AddressValueError, ValueError):
-        offset = zlib.crc32(host.encode()) & 0xFF
-    return DTLS_LOCAL_PORT_BASE + offset
+    port = _octet_port(host)
+    if any(other != host and _octet_port(other) == port for other in earlier):
+        return _SHARED_OCTET_BASE + zlib.crc32(host.encode()) % _SHARED_OCTET_SPAN
+    return port
 
 
 class DecodeError(ValueError):
@@ -85,6 +109,10 @@ class AuthRejected(Exception):
     bridge's 401 for a device token it no longer accepts. Only new
     credentials help, so the coordinator raises Home Assistant's reauth
     rather than retrying."""
+
+
+class OvenStartUnconfirmed(Exception):
+    """A staged legacy oven start lost its response and must not be replayed."""
 
 
 def _is_success(code: int) -> bool:
@@ -130,7 +158,13 @@ class Transport(Protocol):
     def pace(self) -> None: ...
 
     def read(
-        self, path_segs: Sequence[str], timeout: float, query: Sequence[str] = ()
+        self,
+        path_segs: Sequence[str],
+        timeout: float,
+        query: Sequence[str] = (),
+        *,
+        max_payload_bytes: int | None = None,
+        max_blocks: int | None = None,
     ) -> tuple[int, Any]: ...
 
     def write(
@@ -151,6 +185,18 @@ _BATCH_QUERY = ("if=oic.if.b",)
 
 def _is_index(segment: str) -> bool:
     return segment.isascii() and segment.isdigit()
+
+
+def _is_device_collection(path: Sequence[str]) -> bool:
+    if len(path) == 3:
+        try:
+            prefix = UUID(path[0])
+        except ValueError:
+            return False
+        if str(prefix) != path[0].lower():
+            return False
+        path = path[1:]
+    return len(path) == 2 and path[0] == "device" and _is_index(path[1])
 
 
 class DtlsTransport:
@@ -185,6 +231,7 @@ class DtlsTransport:
         self._on_notification = on_notification
         self._local_port = local_port
         self._session: DtlsCoapSession | None = None
+        self._connect_cancel = ConnectCancellation()
         # /device/<n> paths that answered links and then a batch: asked for
         # the batch straight away from then on, one GET instead of two.
         self._batch_paths: set[tuple[str, ...]] = set()
@@ -208,9 +255,14 @@ class DtlsTransport:
         if self._local_port is not None:
             kwargs["local_port"] = self._local_port
         session = DtlsCoapSession(self._host, self._port, **kwargs)
-        session.connect()
+        session.connect(cancel=self._connect_cancel)
         session.start_reader()
         self._session = session
+
+    def cancel_connect(self) -> None:
+        """End a handshake in progress at once; it raises SessionClosedError.
+        Safe from any thread."""
+        self._connect_cancel.set()
 
     def close(self) -> None:
         session, self._session = self._session, None
@@ -226,19 +278,33 @@ class DtlsTransport:
         self._live().pace()
 
     def read(
-        self, path_segs: Sequence[str], timeout: float, query: Sequence[str] = ()
+        self,
+        path_segs: Sequence[str],
+        timeout: float,
+        query: Sequence[str] = (),
+        *,
+        max_payload_bytes: int | None = None,
+        max_blocks: int | None = None,
     ) -> tuple[int, Any]:
+        """`max_payload_bytes` and `max_blocks` lift the library's Block2
+        caps for this one read; only a user-run large read sets them."""
         session = self._live()
         path = list(path_segs)
-        # LCD_R18 boards answer /device/0 and /device/1 (#597) with links
-        # unless asked for the batch, which discovery and polling need. Any
-        # board's /device/<n> gets the same fallback; a caller that named
-        # its own query gets exactly what it asked for.
-        seed = not query and len(path) == 2 and path[0] == "device" and _is_index(path[1])
+        # LCD_R18 collections (#597) and the R18_BIXBY wall unit's
+        # UUID-prefixed collection return links unless asked for the batch.
+        seed = not query and _is_device_collection(path)
         if seed and tuple(path) in self._batch_paths:
             return _decode_read(*session.get(path, query=list(_BATCH_QUERY), timeout=timeout))
         deadline = time.monotonic() + timeout
-        code, body = _decode_read(*session.get(path, query=tuple(query), timeout=timeout))
+        caps = {
+            name: value
+            for name, value in (
+                ("max_payload_bytes", max_payload_bytes),
+                ("max_blocks", max_blocks),
+            )
+            if value is not None
+        }
+        code, body = _decode_read(*session.get(path, query=tuple(query), timeout=timeout, **caps))
         if seed and code == 0x45 and isinstance(body, dict) and isinstance(body.get("links"), list):
             session.pace()
             remaining = deadline - time.monotonic()
@@ -308,18 +374,3 @@ def create_transport(
         on_notification=on_notification,
         local_port=local_port,
     )
-
-
-def translates_resources(data: Mapping[str, Any]) -> bool:
-    """Whether this entry's transport can present the device's own resources.
-
-    False only for an 8888 family with no envelope table, which is read for
-    its identity alone; discovery treats that like any unrecognized device
-    type rather than routing on the identity. Decided from the entry, not a
-    live session, so a discovery replayed from the snapshot agrees.
-    """
-    if data.get(CONF_TRANSPORT) != TRANSPORT_LEGACY_HTTP:
-        return True
-    from .legacy_http import is_mapped
-
-    return is_mapped(data.get(CONF_LEGACY_FAMILY))

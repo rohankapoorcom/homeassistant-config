@@ -46,7 +46,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import LocalThingsCoordinator
-from .entity import LocalThingsEntity, _is_included
+from .entity import LocalThingsEntity, async_add_bound_entities
 from .registry.capabilities.common import normalize_temp_unit
 from .registry.capabilities.ehs import (
     HREF_DHW_MODE as MODE_HREF,
@@ -57,6 +57,7 @@ from .registry.capabilities.ehs import (
 from .registry.capabilities.ehs import (
     HREF_DHW_TEMPERATURE as TEMPERATURE_HREF,
 )
+from .registry.capabilities.ehs import encode_like, setpoint_bounds
 from .registry.entities import WaterHeaterDesc
 
 _LOGGER = logging.getLogger(__name__)
@@ -92,10 +93,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: LocalThingsCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(
-        LocalThingsWaterHeater(coordinator, b)
-        for b in coordinator.bound
-        if isinstance(b.desc, WaterHeaterDesc) and _is_included(b, coordinator)
+    async_add_bound_entities(
+        entry,
+        coordinator,
+        async_add_entities,
+        lambda b: isinstance(b.desc, WaterHeaterDesc),
+        lambda b: LocalThingsWaterHeater(coordinator, b),
     )
 
 
@@ -140,7 +143,10 @@ class LocalThingsWaterHeater(LocalThingsEntity, WaterHeaterEntity):
         return str(self._rep(POWER_HREF).get("x.com.samsung.da.power", "")).lower() == "on"
 
     def _supported(self) -> list[str]:
-        return list(self._rep(MODE_HREF).get(_SUPPORTED_FIELD) or [])
+        """Same discovery-snapshot fallback as climate.py's identical helper:
+        an offline load must not publish an empty operation list."""
+        rep = self._rep(MODE_HREF) or self._capability_rep(MODE_HREF)
+        return list(rep.get(_SUPPORTED_FIELD) or [])
 
     def _warn_unmapped(self, code: str) -> None:
         if code in self._warned_unmapped:
@@ -156,7 +162,7 @@ class LocalThingsWaterHeater(LocalThingsEntity, WaterHeaterEntity):
     # -- temperature --------------------------------------------------------
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         raw = self._rep(TEMPERATURE_HREF).get("x.com.samsung.da.unit")
         return (
             UnitOfTemperature.FAHRENHEIT
@@ -165,22 +171,21 @@ class LocalThingsWaterHeater(LocalThingsEntity, WaterHeaterEntity):
         )
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         return _num(self._rep(TEMPERATURE_HREF).get("x.com.samsung.da.current"))
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         return _num(self._rep(TEMPERATURE_HREF).get("x.com.samsung.da.desired"))
 
-    def _range(self) -> list | None:
-        """The device's own (minimum, maximum) pair, or None. Both ends
-        together or neither -- same rule as climate._range(); a board
-        reporting only minimum would otherwise pair it with HA's own
-        default maximum, silently wrong."""
-        rep = self._rep(TEMPERATURE_HREF)
-        lo = _num(rep.get("x.com.samsung.da.minimum"))
-        hi = _num(rep.get("x.com.samsung.da.maximum"))
-        return [lo, hi] if (lo is not None and hi is not None) else None
+    # Older cores need aliases; newer cores must not see deprecated members.
+    if not hasattr(WaterHeaterEntity, "native_temperature_unit"):
+        temperature_unit = native_temperature_unit
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
+
+    def _range(self) -> tuple[float, float] | None:
+        return setpoint_bounds(self._rep(TEMPERATURE_HREF))
 
     @property
     def min_temp(self) -> float:
@@ -238,7 +243,10 @@ class LocalThingsWaterHeater(LocalThingsEntity, WaterHeaterEntity):
         temp = kwargs.get("temperature")
         if temp is None:
             return
-        await self.coordinator.async_send_command(self._bound, ("temperature", temp))
+        sample = self._rep(TEMPERATURE_HREF).get("x.com.samsung.da.desired")
+        await self.coordinator.async_send_command(
+            self._bound, ("temperature", encode_like(temp, sample))
+        )
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
         if operation_mode == STATE_OFF:

@@ -29,7 +29,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er, 
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from homeassistant.util import slugify
+from homeassistant.util import dt as dt_util, slugify
 from homeassistant.util.dt import utcnow
 
 from .autolock import AutolockTimer, TimerStore
@@ -39,6 +39,7 @@ from .const import (
     BACKOFF_FAILURE_THRESHOLD,
     BACKOFF_INITIAL_SECONDS,
     BACKOFF_MAX_SECONDS,
+    CONF_SKIP_PIN_READS,
     DAY_NAMES,
     DEFAULT_AUTOLOCK_MIN_DAY,
     DEFAULT_AUTOLOCK_MIN_NIGHT,
@@ -48,12 +49,13 @@ from .const import (
     ISSUE_URL,
     PIN_SET_GRACE_SECONDS,
     QUICK_REFRESH_SECONDS,
+    REFRESH_PASS_VERIFY_BUDGET_SECONDS,
     SYNC_STATUS_THRESHOLD,
     THROTTLE_SECONDS,
     VERSION,
     Synced,
 )
-from .exceptions import ProviderNotConfiguredError
+from .exceptions import ProviderNotConfiguredError, UsercodeReadError
 from .helpers import (
     Throttle,
     call_hass_service,
@@ -68,7 +70,7 @@ from .helpers import (
 )
 from .lock import KeymasterCodeSlot, KeymasterCodeSlotDayOfWeek, KeymasterLock
 from .lovelace import delete_lovelace
-from .providers import CodeSlot, create_provider
+from .providers import CodeSlot, create_provider, refresh_pass_verify_budget
 from .serialization import (
     encode_pin,
     kmlocks_to_dict,
@@ -163,9 +165,19 @@ class KeymasterLockCoordinator(DataUpdateCoordinator[KeymasterLock | None]):
         """Reset all of the keymaster lock settings."""
         return await self.manager.reset_lock(config_entry_id)
 
-    async def reset_code_slot(self, config_entry_id: str, code_slot_num: int) -> None:
+    async def reset_code_slot(
+        self,
+        config_entry_id: str,
+        code_slot_num: int,
+        *,
+        defer_refresh: bool = False,
+    ) -> None:
         """Reset the settings of a code slot."""
-        return await self.manager.reset_code_slot(config_entry_id, code_slot_num)
+        return await self.manager.reset_code_slot(
+            config_entry_id,
+            code_slot_num,
+            defer_refresh=defer_refresh,
+        )
 
     async def update_slot_active_state(self, config_entry_id: str, code_slot_num: int) -> bool:
         """Update the active state for a code slot."""
@@ -225,6 +237,7 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         self._pending_provider_unlock_event: set[str] = set()
         self._pending_provider_lock_event: set[str] = set()
         self._consecutive_failures: dict[str, int] = {}
+        self._usercode_read_failed_entry_ids: set[str] = set()
         self._next_retry_time: dict[str, dt] = {}
         self._deferred_notifications_shutting_down = False
         self._defer_refresh_listener_updates = False
@@ -664,7 +677,14 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         kmlock = self.kmlocks.get(entry_id)
         if kmlock is None:
             return None
-        return sanitized_lock_dict(kmlocks_to_dict(kmlock))
+        snapshot = sanitized_lock_dict(kmlocks_to_dict(kmlock))
+        # Lock-reported occupancy is runtime-only (not persisted) but is
+        # published by entities, so a change must still mark the lock dirty.
+        snapshot["slot_occupancy"] = {
+            slot_num: (kmslot.lock_in_use, kmslot.pin_unreadable)
+            for slot_num, kmslot in (kmlock.code_slots or {}).items()
+        }
+        return snapshot
 
     async def async_remove_data(self) -> None:
         """Remove stored data."""
@@ -1454,6 +1474,19 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             action_code=action_code,
         )
 
+    async def _restart_autolock_on_door_activity(self, kmlock: KeymasterLock) -> None:
+        """Restart the autolock timer when the door opens or closes while unlocked."""
+        if (
+            kmlock.autolock_enabled
+            and kmlock.autolock_timer
+            and kmlock.lock_state == LockState.UNLOCKED
+        ):
+            kmlock.pending_retry_lock = False
+            await kmlock.autolock_timer.start(
+                duration=self.autolock_duration_seconds(kmlock),
+            )
+            self.async_schedule_keymaster_notifications([kmlock.keymaster_config_entry_id])
+
     async def _door_opened(self, kmlock: KeymasterLock) -> None:
         if not self._throttle.is_allowed(
             "door_opened",
@@ -1469,6 +1502,8 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         kmlock.door_state = STATE_OPEN
         self._throttle.reset("door_closed", kmlock.keymaster_config_entry_id)
         _LOGGER.debug("[door_opened] %s: Running", kmlock.lock_name)
+
+        await self._restart_autolock_on_door_activity(kmlock)
 
         if kmlock.door_notifications:
             await send_manual_notification(
@@ -1506,6 +1541,8 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                 message=f"The {kmlock.lock_name} sensor indicates the door has been closed, re-attempting to lock.",
                 notification_id=f"{slugify(kmlock.lock_name).lower()}_autolock_door_closed",
             )
+        else:
+            await self._restart_autolock_on_door_activity(kmlock)
 
         if kmlock.door_notifications:
             await send_manual_notification(
@@ -1963,9 +2000,6 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             )
             return False
 
-        if set_in_kmlock:
-            kmlock.code_slots[code_slot_num].pin = pin
-
         if (
             not override
             and kmlock.parent_name is not None
@@ -1979,6 +2013,9 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                 code_slot_num,
             )
             return False
+
+        if set_in_kmlock:
+            kmlock.code_slots[code_slot_num].pin = pin
 
         if not kmlock.code_slots[code_slot_num].active:
             _LOGGER.debug(
@@ -2034,6 +2071,9 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             )
             code_slots[code_slot_num].synced = Synced.SYNCED
             code_slots[code_slot_num].last_code_set_at = utcnow()
+            # Occupancy is unconfirmed until the next read reports the new code.
+            code_slots[code_slot_num].lock_in_use = None
+            code_slots[code_slot_num].pin_unreadable = False
             self.async_schedule_keymaster_notifications([kmlock.keymaster_config_entry_id])
             return True
 
@@ -2064,11 +2104,6 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             )
             return False
 
-        prior_pin = kmlock.code_slots[code_slot_num].pin
-
-        if clear_from_kmlock:
-            kmlock.code_slots[code_slot_num].pin = ""
-
         if (
             not override
             and kmlock.parent_name is not None
@@ -2081,6 +2116,9 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                 code_slot_num,
             )
             return False
+
+        if clear_from_kmlock:
+            kmlock.code_slots[code_slot_num].pin = ""
 
         _LOGGER.debug(
             "[clear_pin_from_lock] %s: Code Slot %s: Clearing PIN",
@@ -2103,8 +2141,6 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                     kmlock.lock_name,
                     code_slot_num,
                 )
-                # Restore prior PIN to preserve local state after failed clear
-                kmlock.code_slots[code_slot_num].pin = prior_pin
                 kmlock.code_slots[code_slot_num].synced = Synced.OUT_OF_SYNC
                 self.async_schedule_keymaster_notifications([kmlock.keymaster_config_entry_id])
                 return False
@@ -2115,6 +2151,9 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             )
             kmlock.code_slots[code_slot_num].synced = Synced.DISCONNECTED
             kmlock.code_slots[code_slot_num].last_code_set_at = utcnow()
+            kmlock.code_slots[code_slot_num].lock_in_use = None
+            kmlock.code_slots[code_slot_num].pin_unreadable = False
+            kmlock.masked_code_slots.discard(code_slot_num)
             self.async_schedule_keymaster_notifications([kmlock.keymaster_config_entry_id])
             return True
 
@@ -2137,14 +2176,24 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         kmlock.autolock_min_night = None
         kmlock.retry_lock = False
         if kmlock.code_slots:
-            for code_slot_num in kmlock.code_slots:
-                await self.reset_code_slot(
-                    config_entry_id=kmlock.keymaster_config_entry_id,
-                    code_slot_num=code_slot_num,
-                )
+            # Nested refresh-pass budgets opened from this task keep this
+            # outer budget, so resets cannot restart the verifier cap per slot.
+            with refresh_pass_verify_budget(REFRESH_PASS_VERIFY_BUDGET_SECONDS):
+                for code_slot_num in kmlock.code_slots:
+                    await self.reset_code_slot(
+                        config_entry_id=kmlock.keymaster_config_entry_id,
+                        code_slot_num=code_slot_num,
+                        defer_refresh=True,
+                    )
         await self.async_refresh()
 
-    async def reset_code_slot(self, config_entry_id: str, code_slot_num: int) -> None:
+    async def reset_code_slot(
+        self,
+        config_entry_id: str,
+        code_slot_num: int,
+        *,
+        defer_refresh: bool = False,
+    ) -> None:
         """Reset the settings of a code slot."""
         kmlock: KeymasterLock | None = self.kmlocks.get(config_entry_id)
         if not isinstance(kmlock, KeymasterLock):
@@ -2190,7 +2239,8 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             },
         )
 
-        await self.async_refresh()
+        if not defer_refresh:
+            await self.async_refresh()
 
     @staticmethod
     async def _is_slot_active(kmslot: KeymasterCodeSlot) -> bool:
@@ -2206,20 +2256,24 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         ):
             return False
 
+        now = dt_util.now()
+
         if kmslot.accesslimit_date_range_enabled and (
             not isinstance(kmslot.accesslimit_date_range_start, dt)
             or not isinstance(kmslot.accesslimit_date_range_end, dt)
-            or dt.now().astimezone() < kmslot.accesslimit_date_range_start
-            or dt.now().astimezone() > kmslot.accesslimit_date_range_end
+            or now < kmslot.accesslimit_date_range_start
+            or now > kmslot.accesslimit_date_range_end
         ):
             return False
 
         if kmslot.accesslimit_day_of_week_enabled and kmslot.accesslimit_day_of_week:
-            today_index: int = dt.now().astimezone().weekday()
+            today_index: int = now.weekday()
             today: KeymasterCodeSlotDayOfWeek = kmslot.accesslimit_day_of_week[today_index]
             _LOGGER.debug("[is_slot_active] today_index: %s, today: %s", today_index, today)
             if not today.dow_enabled:
                 return False
+
+            current_time = now.time()
 
             if (
                 today.limit_by_time
@@ -2227,8 +2281,8 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                 and (
                     not isinstance(today.time_start, dt_time)
                     or not isinstance(today.time_end, dt_time)
-                    or dt.now().time() < today.time_start
-                    or dt.now().time() > today.time_end
+                    or current_time < today.time_start
+                    or current_time > today.time_end
                 )
             ):
                 return False
@@ -2239,7 +2293,7 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                 and (
                     not isinstance(today.time_start, dt_time)
                     or not isinstance(today.time_end, dt_time)
-                    or (dt.now().time() >= today.time_start and dt.now().time() <= today.time_end)
+                    or (today.time_start <= current_time <= today.time_end)
                 )
             ):
                 return False
@@ -2410,11 +2464,12 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         self._active_refresh_count += 1
         self._defer_refresh_listener_updates = True
         try:
-            dirty_entry_ids = await self._async_refresh_lock_data(
-                entry_id,
-                advance_sync_status=advance_sync_status,
-                defer_save=defer_save,
-            )
+            with refresh_pass_verify_budget(REFRESH_PASS_VERIFY_BUDGET_SECONDS):
+                dirty_entry_ids = await self._async_refresh_lock_data(
+                    entry_id,
+                    advance_sync_status=advance_sync_status,
+                    defer_save=defer_save,
+                )
         except asyncio.CancelledError as err:
             self.last_exception = err
             self.last_update_success = False
@@ -2556,7 +2611,9 @@ class KeymasterCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Update all keymaster locks."""
-        self._record_refresh_dirty_entry_ids(await self.async_refresh_all_locks())
+        with refresh_pass_verify_budget(REFRESH_PASS_VERIFY_BUDGET_SECONDS):
+            dirty_entry_ids = await self.async_refresh_all_locks()
+        self._record_refresh_dirty_entry_ids(dirty_entry_ids)
         return dict(self.kmlocks)
 
     async def _clear_pending_quick_refresh(self, entry_id: str | None = None) -> None:
@@ -2658,7 +2715,27 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             del self._consecutive_failures[keymaster_config_entry_id]
         self._next_retry_time.pop(keymaster_config_entry_id, None)
 
-        usercodes: list[CodeSlot] = await kmlock.provider.async_get_usercodes()
+        if self._should_skip_pin_reads(kmlock):
+            usercodes = [
+                CodeSlot(
+                    slot_num=slot_num,
+                    code=kmslot.pin if kmslot.enabled and kmslot.active else None,
+                    in_use=bool(kmslot.enabled and kmslot.active and kmslot.pin),
+                )
+                for slot_num, kmslot in (kmlock.code_slots or {}).items()
+            ]
+        else:
+            try:
+                usercodes = await kmlock.provider.async_get_usercodes()
+            except UsercodeReadError as err:
+                usercodes = self._invalidate_lock_occupancy(kmlock, err)
+            else:
+                if keymaster_config_entry_id in self._usercode_read_failed_entry_ids:
+                    self._usercode_read_failed_entry_ids.discard(keymaster_config_entry_id)
+                    _LOGGER.info(
+                        "[Coordinator] %s: User code read recovered",
+                        kmlock.lock_name,
+                    )
         _LOGGER.debug(
             "[update_lock_data] %s: usercodes count: %s",
             kmlock.lock_name,
@@ -2666,6 +2743,36 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         )
 
         await self._update_code_slots(kmlock=kmlock, usercodes=usercodes)
+
+    def _invalidate_lock_occupancy(
+        self, kmlock: KeymasterLock, err: UsercodeReadError
+    ) -> list[CodeSlot]:
+        """Mark slot occupancy unconfirmed after an incomplete code read.
+
+        Returns the slots the provider did read so they can still be synced.
+        Local PINs and names are left untouched.
+        """
+        entry_id = kmlock.keymaster_config_entry_id
+        if entry_id in self._usercode_read_failed_entry_ids:
+            _LOGGER.debug(
+                "[Coordinator] %s: User code read still failing: %s", kmlock.lock_name, err
+            )
+        else:
+            self._usercode_read_failed_entry_ids.add(entry_id)
+            _LOGGER.warning(
+                "[Coordinator] %s: Unable to read user codes, slot occupancy is unconfirmed: %s",
+                kmlock.lock_name,
+                err,
+            )
+        for kmslot in (kmlock.code_slots or {}).values():
+            kmslot.lock_in_use = None
+            kmslot.pin_unreadable = False
+        return err.observed
+
+    def _should_skip_pin_reads(self, kmlock: KeymasterLock) -> bool:
+        """Return True if PIN reads are disabled for this lock."""
+        entry = self.hass.config_entries.async_get_entry(kmlock.keymaster_config_entry_id)
+        return entry is not None and entry.data.get(CONF_SKIP_PIN_READS, False) is True
 
     async def _update_code_slots(self, kmlock: KeymasterLock, usercodes: list[CodeSlot]) -> None:
         """Update the code slots for a keymaster lock."""
@@ -2779,7 +2886,12 @@ class KeymasterCoordinator(DataUpdateCoordinator):
         # refresh once per slot; after a masked result the slot is recorded in
         # masked_code_slots so subsequent polls skip the Z-Wave round-trip,
         # avoiding battery drain (#589).
-        if kmlock.provider and in_use and _is_masked_code(usercode):
+        if (
+            kmlock.provider
+            and in_use
+            and _is_masked_code(usercode)
+            and not self._should_skip_pin_reads(kmlock)
+        ):
             if code_slot_num not in kmlock.masked_code_slots:
                 refreshed = await kmlock.provider.async_refresh_usercode(code_slot_num)
                 if refreshed:
@@ -2787,7 +2899,7 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                     if not _is_masked_code(refreshed.code):
                         usercode = refreshed.code
                         kmlock.masked_code_slots.discard(code_slot_num)
-                    else:
+                    elif in_use:
                         kmlock.masked_code_slots.add(code_slot_num)
 
             # Use local PIN if the code is still masked
@@ -2795,6 +2907,8 @@ class KeymasterCoordinator(DataUpdateCoordinator):
             # if the refresh revealed in_use=False, let downstream handling
             # treat the slot as empty.
             if _is_masked_code(usercode) and in_use:
+                km_code_slot.lock_in_use = True
+                km_code_slot.pin_unreadable = True
                 if km_code_slot.pin:
                     _LOGGER.debug(
                         "Lock %s slot %s reports masked code; using local PIN instead",
@@ -2809,6 +2923,20 @@ class KeymasterCoordinator(DataUpdateCoordinator):
                         kmlock.lock_name,
                         code_slot_num,
                     )
+            elif in_use:
+                km_code_slot.lock_in_use = True
+                km_code_slot.pin_unreadable = False
+                kmlock.masked_code_slots.discard(code_slot_num)
+        elif in_use:
+            km_code_slot.lock_in_use = True
+            km_code_slot.pin_unreadable = _is_masked_code(usercode)
+            if not km_code_slot.pin_unreadable:
+                kmlock.masked_code_slots.discard(code_slot_num)
+
+        if not in_use:
+            kmlock.masked_code_slots.discard(code_slot_num)
+            km_code_slot.lock_in_use = False
+            km_code_slot.pin_unreadable = False
 
         # Fix for Schlage masked responses: if slot is not in use (status=0) but
         # usercode is masked (e.g., "**********" or "0000000000"), treat it as empty

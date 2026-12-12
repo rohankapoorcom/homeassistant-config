@@ -1,0 +1,460 @@
+{
+  "config": {
+    "flow_title": "{thermostat}",
+    "step": {
+      "user": {
+        "title": "Come Home Assistant raggiunge il Nest",
+        "menu_options": {
+          "nestlocal": "MQTT",
+          "zigbee2mqtt": "Zigbee2MQTT",
+          "zha": "ZHA",
+          "matter": "Matter"
+        }
+      },
+      "confirm": {
+        "description": "Aggiungere {thermostat} a unfr0zen?"
+      },
+      "nestlocal": {
+        "data": {
+          "base": "Argomento"
+        },
+        "data_description": {
+          "base": "Il prefisso di nestlocal e il numero di serie dell'unità, come nestlocal/02AA01AC123456AB"
+        }
+      },
+      "zigbee2mqtt": {
+        "data": {
+          "base": "Argomento base di Zigbee2MQTT"
+        }
+      },
+      "zigbee2mqtt_device": {
+        "data": {
+          "friendly_name": "Termostato"
+        }
+      },
+      "zha": {
+        "data": {
+          "device_id": "Termostato"
+        }
+      },
+      "matter": {
+        "data": {
+          "device_id": "Termostato"
+        }
+      }
+    },
+    "error": {
+      "no_schedule": "Nessun heating_times o inventario dei temi su questo topic: controlla il prefisso e il numero di serie",
+      "no_device": "Zigbee2MQTT non elenca alcun Nest con unfr0zen sotto quell'argomento base"
+    },
+    "abort": {
+      "already_configured": "Questo Nest è già stato aggiunto",
+      "mqtt_not_ready": "MQTT non è configurato in Home Assistant",
+      "no_device": "Nessun Nest con unfr0zen in quell'integrazione",
+      "not_a_schedule": "Questo topic non contiene una programmazione supportata o un inventario dei temi"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "name": "Programmazione riscaldamento"
+      },
+      "hot_water": {
+        "name": "Programmazione acqua calda"
+      }
+    },
+    "button": {
+      "wake_screen": {
+        "name": "Riattiva schermo"
+      }
+    },
+    "select": {
+      "theme": {
+        "name": "Tema della schermata iniziale"
+      }
+    },
+    "switch": {
+      "screen_always_on": {
+        "name": "Schermo sempre acceso"
+      },
+      "screen_brightness_auto": {
+        "name": "Luminosità automatica"
+      }
+    },
+    "number": {
+      "screen_brightness": {
+        "name": "Luminosità dello schermo"
+      },
+      "screen_timeout": {
+        "name": "Tempo di spegnimento dello schermo"
+      }
+    },
+    "lock": {
+      "temperature_lock": {
+        "name": "Blocco temperatura"
+      }
+    },
+    "update": {
+      "theme": {
+        "name": "Tema {theme}"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Imposta programmazione",
+      "description": "Sostituisce i giorni indicati della programmazione del riscaldamento del Nest, ogni giorno per intero.",
+      "fields": {
+        "days": {
+          "name": "Giorni",
+          "description": "Per giorno (da mon a sun), un elenco di setpoint, ciascuno con un orario (HH:MM) e una temperatura in °C. I giorni non indicati mantengono i propri."
+        }
+      }
+    },
+    "set_hot_water_schedule": {
+      "name": "Imposta programmazione acqua calda",
+      "description": "Sostituisce i giorni indicati della programmazione dell'acqua calda del Nest, ogni giorno per intero.",
+      "fields": {
+        "days": {
+          "name": "Giorni",
+          "description": "Per giorno (da mon a sun), un elenco di periodi di accensione, ciascuno con un orario di accensione e uno di spegnimento (HH:MM); uno spegnimento prima della sua accensione prosegue oltre la mezzanotte. I giorni non indicati mantengono i propri."
+        }
+      }
+    },
+    "lock_temperature": {
+      "name": "Blocca temperatura",
+      "description": "Imposta PIN e intervallo del blocco, poi blocca il Nest: il suo setpoint resta nell'intervallo e modificarlo sul dispositivo richiede il PIN.",
+      "fields": {
+        "code": {
+          "name": "PIN",
+          "description": "Quattro cifre: il PIN da impostare. Senza, il Nest mantiene il suo."
+        },
+        "low": {
+          "name": "Minima",
+          "description": "Il minimo dell'intervallo, °C. Da sola, il Nest mantiene questa sola temperatura."
+        },
+        "high": {
+          "name": "Massima",
+          "description": "Il massimo dell'intervallo, °C, almeno pari al minimo."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "hot_water_calendar": {
+      "message": "{entity_id} è un calendario dell'acqua calda: usa unfr0zen.set_hot_water_schedule"
+    },
+    "heating_calendar": {
+      "message": "{entity_id} è un calendario del riscaldamento: usa unfr0zen.set_schedule"
+    },
+    "not_writable": {
+      "message": "Questa programmazione del Nest ({mode}) non può essere modificata da Home Assistant"
+    },
+    "mqtt_nothing": {
+      "message": "Nessuna programmazione ricevuta tramite MQTT"
+    },
+    "mqtt_not_taken_schedule": {
+      "message": "Il Nest non ha accettato la programmazione: vedi il registro di nestlocal"
+    },
+    "mqtt_not_taken_hot_water": {
+      "message": "Il Nest non ha accettato la programmazione dell'acqua calda: vedi il registro di nestlocal"
+    },
+    "z2m_nothing": {
+      "message": "Zigbee2MQTT non ha inviato {key}"
+    },
+    "z2m_not_taken_schedule": {
+      "message": "Il Nest non ha accettato la programmazione tramite Zigbee2MQTT"
+    },
+    "z2m_not_taken_hot_water": {
+      "message": "Il Nest non ha accettato la programmazione dell'acqua calda tramite Zigbee2MQTT"
+    },
+    "too_many_periods": {
+      "message": "Il Nest accetta al massimo {max} periodi di acqua calda al giorno"
+    },
+    "periods_overlap": {
+      "message": "I periodi di acqua calda si sovrappongono: {day} alle {time}"
+    },
+    "period_times": {
+      "message": "{day}: accensione e spegnimento devono essere HH:MM, non {entry}"
+    },
+    "period_empty": {
+      "message": "{day} {time}: un periodo si spegne dopo essersi acceso"
+    },
+    "no_period": {
+      "message": "Nessun periodo di acqua calda {uid} nella programmazione"
+    },
+    "period_whole_days": {
+      "message": "Un periodo di acqua calda richiede orari di inizio e fine, non giorni interi"
+    },
+    "period_whole_minutes": {
+      "message": "Un periodo di acqua calda inizia e finisce su minuti interi"
+    },
+    "period_order": {
+      "message": "Un periodo di acqua calda finisce dopo il suo inizio, entro lo stesso giorno"
+    },
+    "matter_no_node": {
+      "message": "Matter non ha alcun nodo per il dispositivo {device}: {error}"
+    },
+    "changed_while_editing_schedule": {
+      "message": "La programmazione del Nest è cambiata durante la modifica: riprova"
+    },
+    "changed_while_editing_hot_water": {
+      "message": "La programmazione dell'acqua calda del Nest è cambiata durante la modifica: riprova"
+    },
+    "matter_not_taken_schedule": {
+      "message": "Il Nest non ha accettato la programmazione"
+    },
+    "matter_not_taken_hot_water": {
+      "message": "Il Nest non ha accettato la programmazione dell'acqua calda"
+    },
+    "matter_no_water_heater": {
+      "message": "Il dispositivo Matter {device} non ha uno scaldacqua"
+    },
+    "matter_no_endpoint": {
+      "message": "Il server Matter non ha l'endpoint {endpoint} del Nest: reinterrogalo"
+    },
+    "nestlocal_too_old": {
+      "message": "nestlocal è troppo vecchio per la programmazione Matter: aggiornalo"
+    },
+    "nestlocal_too_old_mqtt": {
+      "message": "nestlocal troppo vecchio per le programmazioni via MQTT: aggiornalo"
+    },
+    "matter_failed": {
+      "message": "Matter: {error}"
+    },
+    "begin_no_answer": {
+      "message": "Il Nest non ha risposto alla richiesta di avviare la scrittura della programmazione"
+    },
+    "begin_refused": {
+      "message": "Il Nest ha rifiutato di avviare la scrittura della programmazione: {status}"
+    },
+    "commit_no_answer": {
+      "message": "Il Nest non ha risposto alla richiesta di confermare la programmazione"
+    },
+    "commit_refused": {
+      "message": "Il Nest ha rifiutato di confermare la programmazione: {status}"
+    },
+    "temp_outside": {
+      "message": "{temp} °C è fuori da {min}-{max} °C"
+    },
+    "range_gap": {
+      "message": "{low}-{high} °C: la massima deve superare la minima di {gap} °C o più"
+    },
+    "days_object": {
+      "message": "days deve essere un oggetto come {example}"
+    },
+    "unknown_day": {
+      "message": "Giorno sconosciuto {day}: usa {days}"
+    },
+    "day_list": {
+      "message": "{day} deve essere un elenco come {example}"
+    },
+    "not_a_number": {
+      "message": "{day} {time}: {field} {value} non è un numero"
+    },
+    "bad_time": {
+      "message": "{day}: l'orario {value} non è HH:MM"
+    },
+    "two_setpoints": {
+      "message": "{day}: due setpoint alle {time}"
+    },
+    "too_many_setpoints": {
+      "message": "Il Nest accetta al massimo {max} setpoint al giorno"
+    },
+    "no_setpoint": {
+      "message": "Nessun setpoint {uid} nella programmazione"
+    },
+    "setpoint_whole_day": {
+      "message": "Un setpoint richiede un orario di inizio, non un giorno intero"
+    },
+    "setpoint_whole_minute": {
+      "message": "Un setpoint inizia su un minuto intero"
+    },
+    "title_range": {
+      "message": "Dai all'evento il nome della sua minima e massima, come 19-24 °C"
+    },
+    "title_temp": {
+      "message": "Dai all'evento il nome della sua temperatura, come 20.5 °C"
+    },
+    "weekly_only": {
+      "message": "La programmazione del Nest si ripete ogni settimana: fai ripetere l'evento settimanalmente, senza fine"
+    },
+    "unknown_repeat_day": {
+      "message": "Giorno sconosciuto {day} nella ripetizione dell'evento"
+    },
+    "zha_no_cluster": {
+      "message": "ZHA non ha il cluster {cluster} per {ieee}: {error}"
+    },
+    "zha_get_refused": {
+      "message": "Il Nest ha rifiutato Get Weekly Schedule: {response}"
+    },
+    "zha_set_refused": {
+      "message": "Il Nest ha rifiutato Set Weekly Schedule: {status}"
+    },
+    "zha_hot_water_read": {
+      "message": "Il Nest non ha letto la sua acqua calda per il giorno {day}: {response}"
+    },
+    "zha_hot_water_refused": {
+      "message": "Il Nest ha rifiutato i periodi di acqua calda {periods}: {status}"
+    },
+    "zha_mixed_week": {
+      "message": "La programmazione del Nest è cambiata durante la lettura: riprova"
+    },
+    "lock_unavailable": {
+      "message": "Il blocco temperatura del Nest non è disponibile"
+    },
+    "lock_pin_not_settable": {
+      "message": "Non si può impostare un PIN tramite Matter: impostalo sul Nest, poi blocca"
+    },
+    "lock_pin_format": {
+      "message": "Un PIN è di quattro cifre"
+    },
+    "lock_range_value": {
+      "message": "{value} °C è fuori da {low}–{high} °C a passi di {step}"
+    },
+    "lock_range_order": {
+      "message": "Il minimo ({low} °C) è sopra il massimo ({high} °C)"
+    },
+    "lock_refused": {
+      "message": "Il Nest ha rifiutato {setting}: {status}"
+    },
+    "lock_needs_pin": {
+      "message": "Il Nest ha rifiutato il blocco: serve un PIN, impostato sul Nest o tramite MQTT o Zigbee"
+    },
+    "theme_download_failed": {
+      "message": "Impossibile scaricare il pacchetto del tema."
+    },
+    "theme_download_http": {
+      "message": "Impossibile scaricare il pacchetto del tema (HTTP {status})."
+    },
+    "theme_download_too_large": {
+      "message": "Il pacchetto del tema è più grande di quanto consente la sua voce di catalogo."
+    },
+    "theme_download_timeout": {
+      "message": "Il download del tema è scaduto."
+    },
+    "theme_package_invalid": {
+      "message": "Il manifesto firmato del tema non è valido."
+    },
+    "theme_package_mismatch": {
+      "message": "Il pacchetto scaricato non corrisponde al suo manifesto firmato."
+    },
+    "theme_cached_package_mismatch": {
+      "message": "Il pacchetto salvato non corrisponde più al suo manifesto. Annulla e installalo di nuovo."
+    },
+    "theme_no_response": {
+      "message": "Nessuna risposta dal termostato. Controlla la connessione e riprova."
+    },
+    "theme_offline": {
+      "message": "Il termostato è offline."
+    },
+    "theme_busy": {
+      "message": "Un'operazione sui temi è già in corso."
+    },
+    "theme_no_pending": {
+      "message": "Nessuna installazione interrotta."
+    },
+    "theme_retry_pending": {
+      "message": "Riprova l'operazione interrotta per conoscerne l'esito."
+    },
+    "theme_resolve_pending": {
+      "message": "Prima riprova o annulla l'operazione interrotta."
+    },
+    "theme_catalogue_unavailable": {
+      "message": "Il catalogo dei temi non è disponibile."
+    },
+    "theme_not_in_catalogue": {
+      "message": "Questo tema non è più nel catalogo. Aggiorna e riprova."
+    },
+    "theme_local_conflict": {
+      "message": "Un tuo tema usa già questo nome sul termostato."
+    },
+    "theme_already_installed": {
+      "message": "Questa versione del tema è già installata."
+    },
+    "theme_not_installed": {
+      "message": "Questo tema non è installato."
+    },
+    "theme_stock_not_removable": {
+      "message": "Il tema Originale non può essere eliminato."
+    },
+    "theme_remove_active": {
+      "message": "Scegli un altro tema prima di eliminare questo."
+    },
+    "theme_transfer_stalled": {
+      "message": "Il termostato ha smesso di accettare il tema. Riprova per riprendere."
+    },
+    "theme_install_unconfirmed": {
+      "message": "Il termostato non ha confermato l'installazione."
+    },
+    "theme_wrong_package": {
+      "message": "Il termostato ha installato un pacchetto diverso da quello inviato."
+    },
+    "theme_cancel_unconfirmed": {
+      "message": "Il termostato non ha confermato l'annullamento."
+    },
+    "theme_operation_unconfirmed": {
+      "message": "Il termostato non ha confermato l'operazione."
+    },
+    "theme_reply_invalid": {
+      "message": "Impossibile leggere la risposta del termostato. Riprova l'operazione."
+    },
+    "theme_select_required": {
+      "message": "Scegli un selettore del tema della schermata iniziale unfr0zen."
+    },
+    "theme_unsupported": {
+      "message": "Il firmware di questo termostato non supporta l'installazione dei temi."
+    },
+    "theme_matter_unavailable": {
+      "message": "L'installazione dei temi tramite Matter non è disponibile. Aggiorna il firmware del termostato e controlla la connessione."
+    },
+    "theme_zigbee_unavailable": {
+      "message": "L'installazione dei temi tramite Zigbee non è disponibile. Controlla il termostato e la sua connessione Zigbee."
+    },
+    "theme_matter_refused": {
+      "message": "Il termostato ha rifiutato il trasferimento del tema tramite Matter."
+    },
+    "theme_zigbee_refused": {
+      "message": "Il termostato ha rifiutato il trasferimento del tema tramite Zigbee."
+    },
+    "theme_catalogue_stale": {
+      "message": "Impossibile aggiornare il catalogo; viene mostrato l'ultimo ricevuto."
+    },
+    "theme_catalogue_missing": {
+      "message": "Impossibile caricare il catalogo dei temi."
+    },
+    "theme_device_busy": {
+      "message": "Il termostato è occupato. Riprova tra un momento."
+    },
+    "theme_device_installing": {
+      "message": "Sul termostato è in corso un'altra installazione."
+    },
+    "theme_device_unavailable": {
+      "message": "L'installatore dei temi del termostato non è disponibile."
+    },
+    "theme_device_storage_full": {
+      "message": "Lo spazio per i temi del termostato è pieno. Elimina prima un tema che non usi."
+    },
+    "theme_device_no_space": {
+      "message": "Il termostato non ha abbastanza spazio libero per questo tema."
+    },
+    "theme_device_cannot_draw": {
+      "message": "Il termostato non è riuscito a disegnare questo tema, quindi non è stato installato."
+    },
+    "theme_device_bad_package": {
+      "message": "Il termostato ha rifiutato il pacchetto del tema."
+    },
+    "theme_device_changed": {
+      "message": "Nel frattempo il tema è cambiato sul termostato. Riprova."
+    },
+    "theme_device_activation_unconfirmed": {
+      "message": "Il termostato non ha confermato il cambio di tema."
+    },
+    "theme_device_protocol": {
+      "message": "Il termostato e Home Assistant hanno perso il filo del trasferimento. Riprovalo."
+    },
+    "theme_device_error": {
+      "message": "Il termostato ha rifiutato l'operazione sul tema."
+    }
+  }
+}

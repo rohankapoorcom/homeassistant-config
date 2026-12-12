@@ -9,9 +9,11 @@ here off the coordinator snapshot. These caps stay out of the global
 capabilities/__init__.py) -- AC-only, by_type registry only.
 """
 
+import datetime
 import math
 from dataclasses import replace
 
+from .. import usagedb
 from ..capability import Capability
 from ..entities import (
     BinarySensorDesc,
@@ -21,6 +23,7 @@ from ..entities import (
     SelectDesc,
     SensorDesc,
     SwitchDesc,
+    TimeDesc,
 )
 from . import common
 from .common import (
@@ -28,8 +31,10 @@ from .common import (
     filter_usage_hours,
     filter_usage_percent,
     has_sensor_type,
+    int_or_none,
     normalize_temp_unit,
 )
+from .ehs import OUTDOOR_TEMPERATURE as _EHS_OUTDOOR_TEMPERATURE
 from .laundry import option_write
 
 
@@ -136,6 +141,9 @@ HREF_WIND_DIRECTION = "/wind/direction/vs/0"  # swing_mode
 HREF_WIND_OSCILLATION = "/wind/oscillation/vs/0"  # swing_mode fallback
 HREF_CONVENIENT = "/mode/convenient/vs/0"  # preset_mode
 HREF_TEMPS_VS = "/temperatures/vs/0"  # vendor temp fallback (items[] array)
+# System AC (multi-indoor-subdevice, e.g. AIM-H04N): each indoor unit's
+# vendor temperature, flat fields (no items[] wrapper), if=oic.if.a (writable).
+HREF_TEMPS_INDOOR_VS = "/temperatures/indoor/vs/0"
 # Legacy ARTIK051 boards (issue #136) have no /wind/* resources: fan speed and
 # vane direction live together here instead. See climate.py's _legacy_airflow.
 HREF_AIRFLOW = "/airflow/vs/0"  # legacy fan_mode + swing_mode
@@ -179,6 +187,26 @@ def _temps_vs_current(rep):
 
 def _temps_vs_unit(rep):
     return normalize_temp_unit(_temps_vs_item(rep).get("x.com.samsung.da.unit"), "°C")
+
+
+def _temps_indoor_item(rep):
+    """System-AC per-indoor-subdevice vendor temp (/temperatures/indoor/vs/0):
+    same field names as /temperatures/vs/0's items[0] but flat on the resource
+    itself (no items[] wrapper). Returns the rep when it carries a reading."""
+    if isinstance(rep, dict) and (
+        rep.get("x.com.samsung.da.current") is not None
+        or rep.get("x.com.samsung.da.desired") is not None
+    ):
+        return rep
+    return {}
+
+
+def _temps_indoor_current(rep):
+    return _num(_temps_indoor_item(rep).get("x.com.samsung.da.current"))
+
+
+def _temps_indoor_unit(rep):
+    return normalize_temp_unit(_temps_indoor_item(rep).get("x.com.samsung.da.unit"), "\u00b0C")
 
 
 def _first_mode(rep):
@@ -357,9 +385,18 @@ def _legacy_cumulative_power_kwh(v):
     return round(n / 100000.0, 2) if n > 0 else None
 
 
+def _declares_plain_wh(rep):
+    """True when /energy/consumption/vs/0 declares cumulativeUnit "Wh".
+    ARTIK051's centiwatt-hour boards (#193) omit the field, so an explicit "Wh"
+    selects plain Wh->kWh over the /100000 centiwatt-hour scale -- airflow-legacy
+    AIM-H04N multi-split reports "Wh" (#789)."""
+    unit = rep.get("x.com.samsung.da.cumulativeUnit")
+    return isinstance(unit, str) and unit.strip().lower() == "wh"
+
+
 ENERGY_METER_LEGACY = replace(
     common.ENERGY_METER,
-    match_fn=lambda rep, resources: is_legacy_board(resources),
+    match_fn=lambda rep, resources: is_legacy_board(resources) and not _declares_plain_wh(rep),
     entities=tuple(
         replace(e, value_fn=_legacy_cumulative_power_kwh) if e.key == "energy_kwh" else e
         for e in common.ENERGY_METER.entities
@@ -367,10 +404,28 @@ ENERGY_METER_LEGACY = replace(
 )
 
 # Non-legacy counterpart, needed so both caps can share this href without
-# tripping the "multiple caps need a discriminator" build check.
+# tripping the "multiple caps need a discriminator" build check. Also claims a
+# legacy-by-airflow board that declares its Wh unit (issue #789).
 ENERGY_METER_GENERIC = replace(
     common.ENERGY_METER,
-    match_fn=lambda rep, resources: not is_legacy_board(resources),
+    match_fn=lambda rep, resources: not is_legacy_board(resources) or _declares_plain_wh(rep),
+)
+
+# The usage file's energy field is plain Wh on every AC measured, not the
+# tenths of a kWh the shared capability assumes (see
+# usagedb.cumulative_energy_kwh_from_wh).
+FILE_TRANSFER = replace(
+    common.FILE_TRANSFER,
+    entities=tuple(
+        replace(
+            e,
+            rep_fn=usagedb.cumulative_energy_kwh_from_wh,
+            exists_fn=common.usage_energy_exists(usagedb.cumulative_energy_kwh_from_wh),
+        )
+        if e.key == "energy_kwh"
+        else e
+        for e in common.FILE_TRANSFER.entities
+    ),
 )
 
 
@@ -592,6 +647,11 @@ def _temperature_step(resources):
         step = _num(_temps_vs_item(temps_vs).get("x.com.samsung.da.increment"))
         if step is not None:
             return step
+    temps_indoor = resources.get(HREF_TEMPS_INDOOR_VS)
+    if isinstance(temps_indoor, dict):
+        step = _num(temps_indoor.get("x.com.samsung.da.increment"))
+        if step is not None:
+            return step
     return None
 
 
@@ -604,6 +664,15 @@ def _climate_write(payload, rep, href=None, resources=None):
     resources. Each write sends only its own field(s); the device merges the
     rest itself (see common.merge_items_field / merge_options_field)."""
     kind, value = payload
+    if kind == "temperature_indoor":
+        quantized = _quantize_temperature(value, _temperature_step(resources))
+        if quantized is None:
+            return None
+        # Flat vendor resource (no items[] wrapper); if=oic.if.a so writable.
+        return (
+            ["temperatures", "indoor", "vs", "0"],
+            {"x.com.samsung.da.desired": str(quantized)},
+        )
     if kind == "power":
         return (["power", "vs", "0"], {"x.com.samsung.da.power": "On" if value else "Off"})
     if kind == "mode":
@@ -660,6 +729,7 @@ CLIMATE = Capability(
             translation_key="airconditioner",
             rep_fn=_first_mode,
             write_fn=_climate_write,
+            confirm_on_refusal=True,
         ),
         # Purification/Ventilation/SmartVentilation mode select (PR #316) --
         # _is_ventilation_mode_device gates this to devices using that
@@ -915,6 +985,12 @@ CLIMATE = Capability(
     ),
 )
 
+
+def _is_artik051_prac(resources):
+    info = resources.get("/information/vs/0") or {}
+    return str(info.get("x.com.samsung.da.modelNum") or "").upper().startswith("ARTIK051_PRAC")
+
+
 AIR_PURIFY = Capability(
     href="/option/airpurify/vs/0",
     poll_tier="warm",
@@ -922,6 +998,11 @@ AIR_PURIFY = Capability(
         SwitchDesc(
             key="air_purify",
             field="x.com.samsung.da.modes",
+            # ARTIK051_PRAC boards report this option but refuse every write
+            # to it (#747), and #166's AR09TXFCAWKNEU manual says Purify isn't
+            # available. The app's Purify mode on these boards is Wind.
+            exists_fn=lambda rep, resources: not _is_artik051_prac(resources),
+            prune_when_excluded=True,
             icon="mdi:air-purifier",
             entity_category="config",
             value_fn=lambda v: v == "On",
@@ -1370,6 +1451,30 @@ CURRENT_TEMPERATURE_VS = Capability(
     ),
 )
 
+# System AC (multi-indoor-subdevice, AIM-H04N) reports each indoor unit's
+# temperature at the flat /temperatures/indoor/vs/0 and omits the OCF pair, so
+# current temperature never reached the card (#789). Guarded on /subdevice/vs/0
+# so it binds only a real indoor subdevice, not the MIM-H04EN EHS kit's
+# single-device fixed-24 placeholder (#682).
+CURRENT_TEMPERATURE_INDOOR_VS = Capability(
+    href=HREF_TEMPS_INDOOR_VS,
+    poll_tier="warm",
+    match_fn=lambda rep, resources: (
+        HREF_TEMP_CURRENT not in resources
+        and HREF_TEMPS_VS not in resources
+        and "/subdevice/vs/0" in resources
+    ),
+    entities=(
+        SensorDesc(
+            key="current_temperature_c",
+            rep_fn=_temps_indoor_current,
+            device_class="temperature",
+            state_class="measurement",
+            unit_fn=_temps_indoor_unit,
+        ),
+    ),
+)
+
 # fivepercentHumidity is the only live reading on most dumps; the OCF
 # /humidity/0 resource and this vendor resource's own `humidity` field both
 # read a stuck 0 where fivepercentHumidity is absent. See _humidity's
@@ -1585,6 +1690,123 @@ LIGHT_STATEFUL = Capability(
     ),
 )
 
+# Bixby floor-standing AC (R18_BIXBY_FAC_TIME_23K, #839): its speaker, its
+# always-on display and the speaker's Bluetooth pairing. Every write below
+# follows the field shape the unit reports and needs live confirmation.
+
+
+def _hhmm_read(value) -> datetime.time | None:
+    raw = str(value or "")
+    if len(raw) != 4 or not raw.isdigit():
+        return None
+    try:
+        return datetime.time(int(raw[:2]), int(raw[2:]))
+    except ValueError:
+        return None
+
+
+def _hhmm_write(field: str):
+    return lambda p, rep, href=None: (
+        ["option", "alwaysdisplay", "vs", "0"],
+        {field: f"{p.hour:02d}{p.minute:02d}"},
+    )
+
+
+# No range is reported. Home Assistant needs a maximum, so 100 is stated
+# rather than inherited; within it the unit refuses a level it can't take.
+SPEAKER_VOLUME = Capability(
+    href="/audio/vs/0",
+    poll_tier="cold",
+    entities=(
+        NumberDesc(
+            key="speaker_volume",
+            field="x.com.samsung.da.volumeLevel",
+            icon="mdi:volume-medium",
+            entity_category="config",
+            mode="box",
+            native_min=0,
+            native_max=100,
+            step=1,
+            value_fn=int_or_none,
+            write_fn=lambda p, rep, href=None: (
+                ["audio", "vs", "0"],
+                {"x.com.samsung.da.volumeLevel": int(p)},
+            ),
+        ),
+    ),
+)
+
+ALWAYS_ON_DISPLAY = Capability(
+    href="/option/alwaysdisplay/vs/0",
+    poll_tier="cold",
+    entities=(
+        SwitchDesc(
+            key="always_on_display",
+            field="status",
+            icon="mdi:monitor",
+            entity_category="config",
+            value_fn=lambda v: v == "On",
+            write_fn=lambda p, rep, href=None: (
+                ["option", "alwaysdisplay", "vs", "0"],
+                {"status": "On" if p == "On" else "Off"},
+            ),
+        ),
+        SelectDesc(
+            key="always_on_display_mode",
+            field="mode",
+            icon="mdi:monitor-shimmer",
+            entity_category="config",
+            options_field="supportedModes",
+            write_fn=lambda p, rep, href=None: (
+                ["option", "alwaysdisplay", "vs", "0"],
+                {"mode": p},
+            ),
+        ),
+        TimeDesc(
+            key="always_on_display_start",
+            field="startTime",
+            icon="mdi:clock-start",
+            entity_category="config",
+            value_fn=_hhmm_read,
+            write_fn=_hhmm_write("startTime"),
+        ),
+        TimeDesc(
+            key="always_on_display_end",
+            field="endTime",
+            icon="mdi:clock-end",
+            entity_category="config",
+            value_fn=_hhmm_read,
+            write_fn=_hhmm_write("endTime"),
+        ),
+    ),
+)
+
+# displayName is the owner's own name for the unit, so it stays unexposed.
+BLUETOOTH_SPEAKER = Capability(
+    href="/speaker/btconnection/vs/0",
+    poll_tier="cold",
+    entities=(
+        BinarySensorDesc(
+            key="bluetooth_speaker",
+            field="x.com.samsung.da.connectionState",
+            device_class="connectivity",
+            entity_category="diagnostic",
+            value_fn=lambda v: v == "Connected",
+        ),
+        SwitchDesc(
+            key="bluetooth_discoverable",
+            field="x.com.samsung.da.discoverableMode",
+            icon="mdi:bluetooth-audio",
+            entity_category="config",
+            value_fn=lambda v: v == "On",
+            write_fn=lambda p, rep, href=None: (
+                ["speaker", "btconnection", "vs", "0"],
+                {"x.com.samsung.da.discoverableMode": "On" if p == "On" else "Off"},
+            ),
+        ),
+    ),
+)
+
 # Wind-Free / Wind-Sleep mode toggles (PR #316, ACA-KR-TP2-21-AN9000). Each
 # on its own dedicated href, so unlike ventilation_mode above these need no
 # device gating -- absent on every other family's dump. Write contract
@@ -1632,6 +1854,16 @@ WINDSLEEP = Capability(
                 {"x.com.samsung.da.windsleep": "On" if p == "On" else "Off"},
             ),
         ),
+    ),
+)
+
+# All five AIM-H04N indoor units report the same outdoor reading (#789), so the
+# sensor is diagnostic and disabled by default.
+OUTDOOR_TEMPERATURE = replace(
+    _EHS_OUTDOOR_TEMPERATURE,
+    entities=tuple(
+        replace(e, entity_category="diagnostic", enabled_default=False)
+        for e in _EHS_OUTDOOR_TEMPERATURE.entities
     ),
 )
 
@@ -1858,6 +2090,12 @@ _AC_IGNORED = [
     # Empty ({}) on a cool-only RAC (issue #569). Revisit if a heat-pump dump
     # populates it.
     "/auxiliaryheater/vs/0",
+    # System-AC per-indoor-subdevice records (AIM-H04N): the subdevice identity
+    # (read by registry.subdevices), an empty action endpoint, and the windlong
+    # mode option, which no unit has been tested on yet (#789).
+    "/subdevice/vs/0",
+    "/actions/vs/0",
+    "/modeoption/windlong/vs/0",
 ]
 
 # Built as bare no-entity caps; folded into the AC registry (not global).
@@ -1866,5 +2104,74 @@ _AC_IGNORED = [
 COVERAGE = [
     Capability(href=h, poll_tier="warm")
     for h in CLIMATE_CONSUMED_HREFS
-    if h not in (HREF_TEMP_CURRENT, HREF_TEMPS_VS)
+    if h not in (HREF_TEMP_CURRENT, HREF_TEMPS_VS, HREF_WIND_OSCILLATION)
 ] + [Capability(href=h) for h in _AC_IGNORED]
+
+
+# A TP1X_DA-AC-RAC-01011's fixed vane positions (#929): each axis reports an
+# angle step and the steps it supports, which the SmartThings app sets while
+# that axis is fixed. The write fixes the axis with the angle, as the app only
+# offers one while fixed; unconfirmed on hardware.
+def _angle_write(axis):
+    def _write(p, rep, href=None):
+        if p not in (rep.get(f"supported{axis.title()}Angle") or ()):
+            return None
+        return ["wind", "oscillation", "vs", "0"], {axis: "Fix", f"{axis}Angle": p}
+
+    return _write
+
+
+WIND_OSCILLATION = Capability(
+    href=HREF_WIND_OSCILLATION,
+    poll_tier="warm",
+    entities=tuple(
+        SelectDesc(
+            key=f"{axis}_angle",
+            field=f"{axis}Angle",
+            icon="mdi:arrow-oscillating-off",
+            options_field=f"supported{axis.title()}Angle",
+            exists_fn=lambda rep, resources, axis=axis: bool(
+                rep.get(f"supported{axis.title()}Angle")
+            ),
+            write_fn=_angle_write(axis),
+        )
+        for axis in ("vertical", "horizontal")
+    ),
+)
+
+
+# A 4-way cassette's per-side vanes (#704, TP1X_DA-AC-SAC-01001): one field
+# per side, each taking a value from the shared supportedModes list
+# (Stop/Vertical). The reporter confirmed each moves on its own from the
+# SmartThings app. The write sends one side's field alone; unconfirmed on
+# hardware.
+_FLAP_SIDES = ("north", "east", "south", "west")
+
+
+def _flap_write(field):
+    def _write(p, rep, href=None):
+        if p not in (rep.get("x.com.samsung.da.supportedModes") or ()):
+            return None
+        return ["fourwayflaps", "vs", "0"], {field: p}
+
+    return _write
+
+
+FOUR_WAY_FLAPS = Capability(
+    href="/fourwayflaps/vs/0",
+    poll_tier="warm",
+    entities=tuple(
+        SelectDesc(
+            key=f"{side}_flap",
+            field=f"x.com.samsung.da.{side}Flap",
+            icon="mdi:arrow-oscillating",
+            options_field="x.com.samsung.da.supportedModes",
+            exists_fn=lambda rep, resources, side=side: (
+                f"x.com.samsung.da.{side}Flap" in rep
+                and bool(rep.get("x.com.samsung.da.supportedModes"))
+            ),
+            write_fn=_flap_write(f"x.com.samsung.da.{side}Flap"),
+        )
+        for side in _FLAP_SIDES
+    ),
+)

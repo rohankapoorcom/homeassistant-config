@@ -52,9 +52,11 @@ from .const import (
     CONF_OFFLINE_STATUS,
     CONF_ONLINE_STATUS,
     CONF_TILDA,
+    CONF_UNIQUE_DEVICE_PREFIX,
     CONF_UNIQUE_ENTITY_PREFIX,
     CONF_UNIQUE_PREFIX,
     DOMAIN,
+    OUTPUT_ENTITIES,
     SUPPORTED_ENTITY_TYPE_COMMANDS,
 )
 from .utils import (
@@ -193,11 +195,12 @@ class Discovery:
             name = ent_parts[1].replace("_", " ").title()
         if entry := self._ent_reg.async_get(entity_info.entity_id):
             if entry.device_id and name:
-                device = self._dev_reg.async_get(entry.device_id)
-                if device and name.startswith(device.name):
-                    name = name[len(device.name) + 1 :].strip()
-                    if name == "":
-                        name = None
+                if device := self._dev_reg.async_get(entry.device_id):
+                    dev_name = device.name_by_user or device.name
+                    if name.startswith(dev_name):
+                        name = name[len(dev_name) :].strip()
+                        if name == "":
+                            name = None
             simple_entry_attribute(config, entry.entity_category, CONF_ENTITY_CATEGORY)
             simple_entry_attribute(
                 config, entry.original_device_class, CONF_DEVICE_CLASS
@@ -221,11 +224,13 @@ class Discovery:
     def _build_default_entity_id(self, entity_id):
         """Add the source namespace to a default entity ID when configured."""
 
+        domain, output_id = entity_id.split(".", 1)
+        if domain in OUTPUT_ENTITIES:
+            domain = OUTPUT_ENTITIES[domain]
         if ent_prefix := self._conf.get(CONF_UNIQUE_ENTITY_PREFIX):
-            domain, output_id = entity_id.split(".", 1)
             return f"{domain}.{ent_prefix}_{output_id}"
 
-        return entity_id
+        return f"{domain}.{output_id}"
 
     def _build_device(self, entity_id):  # sourcery skip: extract-method
         config_device = {}
@@ -245,13 +250,16 @@ class Discovery:
                 simple_entry_attribute(
                     config_device, device.sw_version, CONF_SW_VERSION
                 )
-                simple_entry_attribute(
-                    config_device, device.connections, CONF_CONNECTIONS
-                )
-                if device.identifiers:
-                    config_device[CONF_IDENTIFIERS] = [
-                        deviceid[1] for deviceid in device.identifiers
-                    ]
+                if device_prefix := self._conf.get(CONF_UNIQUE_DEVICE_PREFIX):
+                    config_device[CONF_IDENTIFIERS] = [f"{device_prefix}_{device.id}"]
+                else:
+                    simple_entry_attribute(
+                        config_device, device.connections, CONF_CONNECTIONS
+                    )
+                    if device.identifiers:
+                        config_device[CONF_IDENTIFIERS] = [
+                            deviceid[1] for deviceid in device.identifiers
+                        ]
 
         return config_device
 

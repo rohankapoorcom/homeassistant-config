@@ -1,6 +1,9 @@
 {
   "domain": "huesyncbox",
   "name": "Philips Hue Play Sync devices",
+  "categories": [
+    "media_entertainment"
+  ],
   "codeowners": [
     "@mvdwetering"
   ],
@@ -14,9 +17,9 @@
     "aiohuesyncbox"
   ],
   "requirements": [
-    "aiohuesyncbox==0.1.6"
+    "aiohuesyncbox==0.1.7"
   ],
-  "version": "3.2.2",
+  "version": "3.2.4",
   "zeroconf": [
     "_huesync._tcp.local."
   ]

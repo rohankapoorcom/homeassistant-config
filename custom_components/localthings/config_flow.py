@@ -20,12 +20,14 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlowResult
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
     ObjectSelector,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -34,7 +36,6 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
-from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from smartthings_local.errors import PeerInitiatedHandshakeError
 from smartthings_local.protocol.auth import AuthenticationProvider, PskAuth
 
@@ -48,10 +49,12 @@ from .const import (
     CONF_BYPASS_REMOTE_CONTROL,
     CONF_CA_CERT_PEM,
     CONF_CA_KEY_PEM,
+    CONF_CAMERA_CASTING,
     CONF_CLOUD_COURSES_ENABLED,
     CONF_DEVICE_KEY,
     CONF_DEVICE_TOKEN,
     CONF_DEVICE_TYPE,
+    CONF_DISABLED_SUBDEVICES,
     CONF_FINISH_TIME_HYSTERESIS_MINUTES,
     CONF_HOST,
     CONF_LEAF_CERT_PEM,
@@ -66,8 +69,10 @@ from .const import (
     CONF_PSK_IDENTITY,
     CONF_PSK_KEY,
     CONF_PSK_PROFILE,
+    CONF_READ_MODE,
     CONF_SERIAL,
     CONF_TRANSPORT,
+    DEFAULT_CAMERA_CASTING,
     DEFAULT_CLOUD_COURSES_ENABLED,
     DEFAULT_FINISH_TIME_HYSTERESIS_MINUTES,
     DEFAULT_LEARN_MODES,
@@ -78,6 +83,7 @@ from .const import (
     PSK_PROFILE_OWNER,
     PSK_PROFILE_PEER,
     PSK_TRACKING_ISSUE_URL,
+    READ_MODE_PER_HREF,
     SERVICE_WRITE_RESOURCE,
     TRANSPORT_LEGACY_HTTP,
 )
@@ -92,7 +98,7 @@ from .credentials import (
     normalize_psk_key,
     psk_credentials,
 )
-from .devices import find_entry_device
+from .devices import device_info_get, find_entry_device
 from .learned import persist as learned_persist
 from .learned import stored as learned_stored
 from .legacy_http_token import (
@@ -103,7 +109,7 @@ from .legacy_http_token import (
 from .registry.capabilities.laundry import cycle_options, personal_course_labels
 from .registry.subdevices import MAIN
 from .session import psk_provider
-from .transport import AuthRejected, DtlsTransport, local_source_port
+from .transport import AuthRejected, DtlsTransport, earlier_hosts, local_source_port
 
 _TEXT = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
 _MULTILINE = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT, multiline=True))
@@ -200,6 +206,26 @@ class HandshakeTimeout(CannotConnect):
     error_key = "handshake_timeout"
 
 
+class ExecMemoryDenied(CannotConnect):
+    """Home Assistant's own process may not map write+execute memory, which
+    cffi needs for the DTLS library's callbacks (#740: systemd's
+    MemoryDenyWriteExecute). No port or credential can change that."""
+
+    error_key = "exec_memory_denied"
+
+
+def _exec_memory_denied(exc: BaseException) -> bool:
+    """Whether `exc`, or anything it wraps, is cffi refusing an ffi.callback()."""
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if "write+execute memory" in str(current):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
 class CertRejected(CannotConnect):
     """The appliance broke off the handshake over our certificate."""
 
@@ -239,6 +265,12 @@ class UnexpectedResponse(CannotConnect):
     """We authenticated, but the device didn't return a usable description."""
 
     error_key = "unexpected_response"
+
+
+class DeviceInStandby(CannotConnect):
+    """A TV answered from network standby: its power switch reads off."""
+
+    error_key = "tv_in_standby"
 
 
 class TokenNotReceived(CannotConnect):
@@ -430,33 +462,19 @@ def _mint_self_signed(uuid: str) -> tuple[str, str]:
 
 
 def _probe_legacy(host: str, cert_pem: str, key_pem: str, token: str) -> dict:
-    """Read identity over the 8888 bridge, in the shape _create_entry wants.
-
-    Two passes, because the family that picks the envelope table is itself
-    read from the appliance: identity first, then the device through its
-    family's table. An unmapped family stops at identity and goes on as an
-    unrecognized device type, the same as a DTLS board nothing routes.
-    """
-    from .legacy_http import is_mapped
+    """Read identity over the 8888 bridge, in the shape _create_entry wants."""
     from .legacy_http_transport import LegacyHttpTransport
 
-    def _read(family: str | None) -> dict:
-        transport = LegacyHttpTransport(
-            host, LEGACY_HTTP_PORT, cert_pem=cert_pem, key_pem=key_pem, token=token, family=family
-        )
-        transport.connect()
-        try:
-            return _read_device(transport, host, LEGACY_HTTP_PORT)
-        except (OSError, http.client.HTTPException) as err:
-            raise CannotConnect(f"{host}:{LEGACY_HTTP_PORT} did not answer: {err}") from err
-        finally:
-            transport.close()
-
-    info = _read(None)
-    family = info.get("description", "")
-    if is_mapped(family):
-        return _read(family)
-    return {**info, "device_type_name": None, "device_type_recognized": False}
+    transport = LegacyHttpTransport(
+        host, LEGACY_HTTP_PORT, cert_pem=cert_pem, key_pem=key_pem, token=token
+    )
+    transport.connect()
+    try:
+        return _read_device(transport, host, LEGACY_HTTP_PORT)
+    except (OSError, http.client.HTTPException) as err:
+        raise CannotConnect(f"{host}:{LEGACY_HTTP_PORT} did not answer: {err}") from err
+    finally:
+        transport.close()
 
 
 # TLS alerts (RFC 5246 §7.2) that mean "I looked at your certificate and
@@ -737,7 +755,9 @@ def _read_device(transport, host: str, port: int) -> dict:
     (issue #236).
     """
     from .registry.batch import parse_device0_batch
+    from .registry.by_type import for_device_by_oic_type
     from .registry.by_type import resolve as resolve_registry
+    from .registry.flat import BoardInStandby, read_all
     from .registry.identity import (
         proven_ocf_device_id,
         read_identity,
@@ -750,14 +770,33 @@ def _read_device(transport, host: str, port: int) -> dict:
     identity = read_identity(transport, None)
 
     code, body = transport.read(["device", "0"], timeout=PROBE_GET_TIMEOUT_S)
-    if code != 0x45 or body is None:
+    per_href = code == 0x84
+    if per_href:
+        # No /device/0 Collection: read /oic/res's hrefs as the coordinator
+        # will poll them (registry/flat.py). A batch board stored this way
+        # while booting is moved back by the coordinator's /device/0 check.
+        family = for_device_by_oic_type(identity.device_types)
+        try:
+            resources = read_all(
+                transport,
+                identity.raw.get("/oic/res") or [],
+                logger=_LOGGER,
+                awake=family.awake_href if family is not None else None,
+                unread=family.unread_hrefs if family is not None else frozenset(),
+            )
+        except BoardInStandby as err:
+            raise DeviceInStandby(f"{host}:{port} is in standby: {err}") from err
+        usable = bool(resources)
+    else:
+        usable = code == 0x45 and body is not None
+        resources = parse_device0_batch(body) if usable and isinstance(body, list) else {}
+    if not usable:
         # Authenticated fine, so this isn't a connectivity or credentials
         # problem -- whatever is on this port just isn't an appliance whose
-        # /device/0 we understand.
+        # resources we understand.
         raise UnexpectedResponse(
             f"{host}:{port} answered /device/0 with {code >> 5}.{code & 0x1F:02d} ({code:#04x})"
         )
-    resources = parse_device0_batch(body) if isinstance(body, list) else {}
 
     info = resources.get("/information/vs/0", {})
     registry = resolve_registry(resources, device_types=identity.device_types)
@@ -778,16 +817,18 @@ def _read_device(transport, host: str, port: int) -> dict:
         # when the device reported no usable one.
         "ocf_device_id": proven_ocf_device_id(identity),
         "serial": resolve_serial(raw_serial, host),
-        # None for a board that doesn't report /wirelessinfo/vs/0 -- see
-        # resolve_mac, and CONF_MAC for what the stored value is for.
+        # None for a board that reports no MAC -- see resolve_mac, and
+        # CONF_MAC for what the stored value is for.
         "mac": resolve_mac(resources),
         "model": resolve_model(info.get("x.com.samsung.da.modelNum", ""), identity),
         "manufacturer": identity.manufacturer or "Samsung",
         "device_type_name": registry.name if registry is not None else None,
         "device_type_recognized": registry is not None,
-        # What the appliance calls its own family ('TP6X_WASHER'), which is
-        # what selects the envelope table on the 8888 bridge (issue #168).
+        # What the appliance calls its own family ('TP6X_WASHER'); the 8888
+        # bridge still keys its course table and model settings by it (#168).
         "description": info.get("x.com.samsung.da.description", ""),
+        # Stored as CONF_READ_MODE; None keeps the /device/0 Collection.
+        "read_mode": READ_MODE_PER_HREF if per_href else None,
     }
 
 
@@ -921,6 +962,10 @@ def _handshake_and_read(
                     raise
                 raise failure from err
             except Exception as exc:
+                if _exec_memory_denied(exc):
+                    raise ExecMemoryDenied(
+                        f"this host denies the write+execute memory cffi needs: {exc}"
+                    ) from exc
                 if not retried and _worth_retrying(exc, port in scan.confirmed, local_port):
                     retried = True
                     _LOGGER.debug("port %d failed (%s); retrying once", port, exc)
@@ -976,6 +1021,14 @@ def _probe_and_validate(
     scan = probing.look(host)
     if scan.legacy_http and not scan.candidates:
         raise LegacyHttpFamily(f"{host} serves the legacy bridge on TCP 8888")
+
+    # An identity used directly by the 8888 bridge is not a DTLS client leaf.
+    if (
+        existing_leaf is not None
+        and ca_cert_pem
+        and existing_leaf[0].strip() == ca_cert_pem.strip()
+    ):
+        existing_leaf = None
 
     if existing_leaf is not None:
         cert_pem, key_pem = existing_leaf
@@ -1046,7 +1099,9 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._plaintext_port: int | None = None
         self._credential_hint = probing.CredentialHint()
 
-    def _setup_source_port(self, host: str) -> int | None:
+    def _setup_source_port(
+        self, host: str, entry: config_entries.ConfigEntry | None = None
+    ) -> int | None:
         """The fixed source port to handshake from, or None for an ephemeral one.
 
         Fixed whenever no entry exists for `host`, so repeated setup attempts
@@ -1054,12 +1109,13 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         behind (issue #504). An existing entry's coordinator may be dialling
         from that same port, and the library binds it with SO_REUSEADDR, so a
         second socket there would share its address pair and our ClientHello
-        would tear down its live session.
+        would tear down its live session. `entry` is the one being
+        reconfigured, which picks its port as its coordinator will.
         """
         entries = self.hass.config_entries.async_entries(DOMAIN)
-        if any(entry.data.get(CONF_HOST) == host for entry in entries):
+        if any(e.data.get(CONF_HOST) == host for e in entries):
             return None
-        return local_source_port(host)
+        return local_source_port(host, earlier_hosts(entries, entry))
 
     @staticmethod
     @callback
@@ -1103,6 +1159,7 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_MODEL: info["model"],
                 CONF_MANUFACTURER: info["manufacturer"],
                 CONF_DEVICE_TYPE: info["device_type_name"],
+                **({CONF_READ_MODE: info["read_mode"]} if info.get("read_mode") else {}),
                 **(
                     {
                         CONF_TRANSPORT: TRANSPORT_LEGACY_HTTP,
@@ -1190,6 +1247,18 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # carrier at all and wants a pre-shared key (#435).
                 _LOGGER.debug("%s rejected the automatic certificate", self._host)
                 return await self.async_step_credential()
+            except NonApplianceStack as exc:
+                # Not the credential menu: the typeless stack refuses every
+                # credential, and its doxm describes itself, not the appliance.
+                _LOGGER.warning("Probe of %s failed [%s]: %s", self._host, exc.error_key, exc)
+                return await self.async_step_non_appliance_stack()
+            except HandshakeTimeout as exc:
+                # Not every PSK appliance refuses the leaf the way a Family Hub
+                # does: some DA_WM_TP1_21 units (oxms [65282] only) just stop
+                # answering (#822), so the credential step must be reachable here.
+                _LOGGER.warning("Probe of %s: %s; offering the credential step", self._host, exc)
+                self._plaintext_port = None
+                return await self.async_step_credential_timeout()
             except (CannotConnect, InvalidCA) as exc:
                 # Every probe failure carries the message that fits it (see
                 # CannotConnect); the log line is where the specifics live.
@@ -1365,6 +1434,46 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders=self._psk_placeholders(),
         )
 
+    async def async_step_credential_timeout(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The credential choice after a confirmed port went quiet, with a retry.
+
+        A timeout is not a refusal: a PSK-only unit does it (#822), and so does
+        one still holding an old association, which a retry or a restart
+        clears. The hint is read as on the refused path, for the PSK forms.
+        """
+        self._credential_hint = await self.hass.async_add_executor_job(
+            probing.read_credential_hint, self._host, self._plaintext_port
+        )
+        return self.async_show_menu(
+            step_id="credential_timeout",
+            menu_options=["retry_probe", "psk_owner", "psk_peer", "fallback_ca"],
+            description_placeholders=self._psk_placeholders(),
+        )
+
+    async def async_step_non_appliance_stack(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Only a typeless OCF stack answered, with no appliance found behind it.
+
+        The same helper stack runs beside an AC's, a soundbar's and a Family
+        Hub's own (#520, #902), and is all a sleeping Family Hub leaves
+        answering (#213), so waking the appliance and retrying is the first
+        thing to try (#903).
+        """
+        return self.async_show_menu(
+            step_id="non_appliance_stack",
+            menu_options=["retry_probe", "user"],
+            description_placeholders={"host": self._host},
+        )
+
+    async def async_step_retry_probe(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Probe the same address again, as resubmitting the address form would."""
+        return await self.async_step_user({CONF_HOST: self._host})
+
     async def async_step_credential_psk(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -1534,9 +1643,19 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_progress_done(next_step_id="legacy_token_received")
 
     async def _request_token(self, cert_pem: str, key_pem: str) -> str | None:
-        return await self.hass.async_add_executor_job(
-            obtain_device_token, self._host, LEGACY_HTTP_PORT, cert_pem, key_pem
-        )
+        try:
+            return await self.hass.async_add_executor_job(
+                obtain_device_token, self._host, LEGACY_HTTP_PORT, cert_pem, key_pem
+            )
+        except CallbackCertRejected:
+            # TP6X_RAC_16K accepts the original AC14K_M identity, not a minted leaf.
+            identity = (self._ca_cert_pem, self._ca_key_pem)
+            if not all(identity) or self._legacy_leaf == identity:
+                raise
+            self._legacy_leaf = identity
+            return await self.hass.async_add_executor_job(
+                obtain_device_token, self._host, LEGACY_HTTP_PORT, *identity
+            )
 
     async def async_step_legacy_token_received(
         self, user_input: dict[str, Any] | None = None
@@ -1588,7 +1707,7 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not _identity_matches(entry, info, self._host):
                 return self._legacy_token_form({"base": "wrong_device"})
             # The leaf too: fallback_ca may have replaced it with a CA-signed one.
-            return self.async_update_reload_and_abort(
+            return self._update_reload_and_abort(
                 entry,
                 data_updates={
                     CONF_DEVICE_TOKEN: token,
@@ -1601,6 +1720,29 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._legacy_token = token
         info = {**info, "leaf_cert_pem": cert_pem, "leaf_key_pem": key_pem}
         return await self._finish_probe(info, self.hass.config_entries.async_entries(DOMAIN))
+
+    @callback
+    def _update_reload_and_abort(
+        self,
+        entry: config_entries.ConfigEntry,
+        *,
+        data_updates: dict[str, Any],
+        title: str | None = None,
+        drop: tuple[str, ...] = (),
+    ) -> ConfigFlowResult:
+        """async_update_reload_and_abort without its reload, which Core
+        2026.12 stops making for an entry with an update listener (issue
+        #647); ours refreshes cloud courses on an options change. `drop`
+        names keys to remove from the entry. A `title` of None keeps the
+        entry's own."""
+        data = {k: v for k, v in entry.data.items() if k not in drop}
+        self.hass.config_entries.async_update_entry(
+            entry, title=entry.title if title is None else title, data={**data, **data_updates}
+        )
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        if self.source == config_entries.SOURCE_RECONFIGURE:
+            return self.async_abort(reason="reconfigure_successful")
+        return self.async_abort(reason="reauth_successful")
 
     def _legacy_token_form(self, errors: dict[str, str] | None = None) -> ConfigFlowResult:
         return self.async_show_form(
@@ -1654,18 +1796,50 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_entry_for_mac")
 
         await self.async_set_unique_id(entry.unique_id)
+        if discovery_info.ip != entry.data.get(CONF_HOST) and await self._second_interface(
+            entry.data[CONF_HOST], discovery_info.ip
+        ):
+            return self.async_abort(reason="second_interface")
         # The address the title names moves with the entry; one the user has
-        # made their own stays as it is (see _followed_title). Separate from
-        # the update below because `updates` writes entry data only.
-        if (title := _followed_title(entry, discovery_info.ip)) is not UNDEFINED:
-            self.hass.config_entries.async_update_entry(entry, title=title)
-        # Writes the new host and schedules a reload when the address moved.
-        # When it hasn't, the sighting still reloads an entry sitting in
-        # SETUP_RETRY -- Home Assistant's own handling for a discovery
-        # source, and the "this appliance is back on the network" signal a
-        # poll of an unreachable device can't produce (issue #295).
-        self._abort_if_unique_id_configured(updates={CONF_HOST: discovery_info.ip})
+        # made their own stays as it is (see _followed_title).
+        moved = self.hass.config_entries.async_update_entry(
+            entry,
+            title=_followed_title(entry, discovery_info.ip),
+            data={**entry.data, CONF_HOST: discovery_info.ip},
+        )
+        # Reloaded here rather than through `updates=`, which Core 2026.12
+        # stops honouring for an entry with an update listener (issue #647).
+        # A retrying entry reloads even when the address didn't move: the
+        # sighting is the "back on the network" signal a poll can't produce
+        # (issue #295).
+        state = entry.state
+        if state is config_entries.ConfigEntryState.SETUP_RETRY or (
+            moved and state is config_entries.ConfigEntryState.LOADED
+        ):
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
         return self.async_abort(reason="already_configured")
+
+    async def _second_interface(self, current: str, sighted: str) -> bool:
+        """Whether a sighting is another interface of an appliance still at `current`.
+
+        A dual-radio TV reports the MAC of a Wi-Fi interface its OCF stack
+        doesn't listen on (issue #994), so following that lease strands the
+        entry. A lease that really moved leaves the old address silent, so
+        this only holds while it answers and the sighted one doesn't.
+        """
+        sighted_answers, current_answers = await asyncio.gather(
+            self.hass.async_add_executor_job(probing.answers, sighted),
+            self.hass.async_add_executor_job(probing.answers, current),
+        )
+        if sighted_answers or not current_answers:
+            return False
+        _LOGGER.debug(
+            "DHCP sighting at %s answers nothing while %s still does; keeping %s",
+            sighted,
+            current,
+            current,
+        )
+        return True
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -1696,7 +1870,7 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         _probe_psk,
                         host,
                         *psk_credentials(entry.data),
-                        self._setup_source_port(host),
+                        self._setup_source_port(host, entry),
                     )
                 elif entry.data.get(CONF_TRANSPORT) == TRANSPORT_LEGACY_HTTP:
                     info = await self.hass.async_add_executor_job(
@@ -1749,7 +1923,7 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                     errors["base"] = "wrong_device"
                 else:
-                    return self.async_update_reload_and_abort(
+                    return self._update_reload_and_abort(
                         entry,
                         title=_followed_title(entry, host),
                         data_updates={
@@ -1768,7 +1942,13 @@ class LocalThingsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                                 else {}
                             ),
                             **({CONF_MAC: info["mac"]} if info["mac"] is not None else {}),
+                            # A new address can be a different board, so
+                            # the probe's read mode replaces the stored one.
+                            **(
+                                {CONF_READ_MODE: info["read_mode"]} if info.get("read_mode") else {}
+                            ),
                         },
+                        drop=() if info.get("read_mode") else (CONF_READ_MODE,),
                     )
 
         return self.async_show_form(
@@ -1838,7 +2018,7 @@ def _identity_matches(entry: config_entries.ConfigEntry, info: dict, host: str) 
     return stored_serial is None or (_host_keyed(entry) and probed_key == host)
 
 
-def _followed_title(entry: config_entries.ConfigEntry, host: str) -> str | UndefinedType:
+def _followed_title(entry: config_entries.ConfigEntry, host: str) -> str:
     """The entry title with the address it names brought up to date.
 
     Titles are minted as "<device> (<host>)" but are also where a rename
@@ -1847,8 +2027,17 @@ def _followed_title(entry: config_entries.ConfigEntry, host: str) -> str | Undef
     """
     suffix = f" ({entry.data.get(CONF_HOST)})"
     if not entry.title.endswith(suffix):
-        return UNDEFINED
+        return entry.title
     return f"{entry.title[: -len(suffix)]} ({host})"
+
+
+# The subdevices form field; saved inverted, as CONF_DISABLED_SUBDEVICES.
+_ENABLED_SUBDEVICES = "enabled_subdevices"
+
+
+def _subdevice_order(key: str) -> tuple[bool, int, str]:
+    """Indexed slots in numeric order ('2' before '10'), then the rest."""
+    return (not key.isdigit(), int(key) if key.isdigit() else 0, key)
 
 
 class LocalThingsOptionsFlow(config_entries.OptionsFlow):
@@ -1887,13 +2076,41 @@ class LocalThingsOptionsFlow(config_entries.OptionsFlow):
             coord.cloud_course_rep(), cycle_options(coord.canonical_resources(MAIN))
         ):
             menu.insert(1, "cloud_courses")
+        if coord is not None and (
+            coord.subdevices or self.config_entry.options.get(CONF_DISABLED_SUBDEVICES)
+        ):
+            menu.insert(1, "subdevices")
+        if (coord is not None and coord.device_type_name == "tv") or (
+            self.config_entry.data.get(CONF_DEVICE_TYPE) == "tv"
+        ):
+            menu.insert(1, "camera_casting")
         return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_camera_casting(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """CONF_CAMERA_CASTING: see its comment, and docs/samsung-tv.md."""
+        if user_input is not None:
+            return self.async_create_entry(data={**self.config_entry.options, **user_input})
+        return self.async_show_form(
+            step_id="camera_casting",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_CAMERA_CASTING,
+                        default=self.config_entry.options.get(
+                            CONF_CAMERA_CASTING, DEFAULT_CAMERA_CASTING
+                        ),
+                    ): bool,
+                }
+            ),
+        )
 
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self.async_create_entry(data={**self.config_entry.options, **user_input})
 
         return self.async_show_form(
             step_id="settings",
@@ -1922,6 +2139,65 @@ class LocalThingsOptionsFlow(config_entries.OptionsFlow):
                             CONF_CLOUD_COURSES_ENABLED, DEFAULT_CLOUD_COURSES_ENABLED
                         ),
                     ): bool,
+                }
+            ),
+        )
+
+    async def async_step_subdevices(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose which discovered subdevices to keep (#670, #681).
+
+        Some slots pass the liveness gate without being hardware, and only
+        the owner can tell. A subdevice switched off here loses its device
+        at once; the options listener then reloads without it.
+        """
+        coord = self._coordinator()
+        if coord is None:
+            return self.async_abort(reason="not_loaded")
+        saved: dict[str, str] = dict(self.config_entry.options.get(CONF_DISABLED_SUBDEVICES) or {})
+        labels: dict[str, str] = {}
+        for sub in [*coord.subdevices, *coord.disabled_subdevices]:
+            device = find_entry_device(
+                self.hass, self.config_entry.entry_id, {coord.subdevice_identifier(sub.key)}
+            )
+            labels[sub.key] = (device.name_by_user or device.name or "") if device else ""
+        # A disabled slot that didn't answer this time is still offered.
+        for key, name in saved.items():
+            labels[key] = labels.get(key) or name
+        keys = sorted(labels, key=_subdevice_order)
+
+        if user_input is not None:
+            kept = set(user_input.get(_ENABLED_SUBDEVICES) or ())
+            disabled = {key: labels[key] or saved.get(key, "") for key in keys if key not in kept}
+            for key in disabled.keys() - saved.keys():
+                device = find_entry_device(
+                    self.hass, self.config_entry.entry_id, {coord.subdevice_identifier(key)}
+                )
+                if device is not None:
+                    # Home Assistant plans to drop remove_config_entry_id (#989).
+                    dr.async_get(self.hass).async_remove_device(device.id)
+            return self.async_create_entry(
+                data={**self.config_entry.options, CONF_DISABLED_SUBDEVICES: disabled}
+            )
+
+        return self.async_show_form(
+            step_id="subdevices",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        _ENABLED_SUBDEVICES,
+                        default=[key for key in keys if key not in saved],
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=key, label=labels[key] or key)
+                                for key in keys
+                            ],
+                            multiple=True,
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    ),
                 }
             ),
         )
@@ -2051,11 +2327,8 @@ class LocalThingsOptionsFlow(config_entries.OptionsFlow):
         deadline = time.monotonic() + _CLOUD_WAIT_TIMEOUT_S
         while time.monotonic() < deadline:
             slot = await coord.async_probe_cloud_courses()
-            # Only a slot the store actually recorded. The probe reports
-            # whatever payload is loaded, while observe() declines one whose
-            # slot the device doesn't advertise -- offering to name that would
-            # take a name and silently discard it, since there is no record to
-            # hang it on and no payload to replay.
+            # Only a slot the store actually recorded: naming one with no
+            # payload to replay would silently discard the name.
             if (
                 slot is not None
                 and slot != self._cloud_baseline
@@ -2082,7 +2355,7 @@ class LocalThingsOptionsFlow(config_entries.OptionsFlow):
         rep = coord.cloud_course_rep()
         courses = cycle_options(coord.canonical_resources(MAIN))
         record = coord.cloud_courses.snapshot()
-        slots = cloudcourse.cloud_slots(rep, courses)
+        slots = cloudcourse.known_slots(rep, courses, record)
         names = [n for s in slots if (n := (record["slots"].get(s) or {}).get("name"))]
         return {
             "named": str(len(names)),
@@ -2236,10 +2509,11 @@ class LocalThingsOptionsFlow(config_entries.OptionsFlow):
         rep = coord.cloud_course_rep()
         record = store.snapshot()
         slots = record["slots"]
-        advertised = cloudcourse.cloud_slots(rep, cycle_options(coord.canonical_resources(MAIN)))
-        # Learned slots keep the appliance's own ordering; anything learned
-        # but no longer advertised still gets a row so a name isn't stranded.
-        known = [s for s in advertised if s in slots] + [s for s in slots if s not in advertised]
+        courses = cycle_options(coord.canonical_resources(MAIN))
+        advertised = cloudcourse.cloud_slots(rep, courses)
+        # Learned slots in the appliance's own order, then any it doesn't list
+        # (issue #780) or no longer lists, so a name isn't stranded.
+        known = [s for s in cloudcourse.known_slots(rep, courses, record) if s in slots]
 
         if user_input is not None:
             errors = self._apply_cloud_course_names(coord, known, user_input)
@@ -2345,7 +2619,7 @@ class LocalThingsOptionsFlow(config_entries.OptionsFlow):
             errors=errors or {},
             description_placeholders={
                 "found": str(len(known)),
-                "total": str(len(advertised)) if advertised else str(len(known)),
+                "total": str(len(known) + len(pending)),
                 "pending": ", ".join(pending) if pending else "(none)",
             },
         )
@@ -2426,7 +2700,9 @@ class LocalThingsOptionsFlow(config_entries.OptionsFlow):
             # coord.last_resources, and MAIN.to_actual is identity, so
             # this preserves the panel's existing behavior byte for byte.
             dev = find_entry_device(
-                self.hass, self.config_entry.entry_id, coord.device_info["identifiers"]
+                self.hass,
+                self.config_entry.entry_id,
+                device_info_get(coord.device_info, "identifiers"),
             )
             if dev is None:
                 return self.async_abort(reason="not_loaded")

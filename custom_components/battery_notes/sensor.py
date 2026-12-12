@@ -40,7 +40,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.typing import StateType
 from homeassistant.util import dt as dt_util
 
-from .common import validate_is_float
+from .common import async_hide_source_battery, validate_is_float
 from .const import (
     ATTR_BATTERY_INCREASE_THRESHOLD,
     ATTR_BATTERY_LAST_REPLACED,
@@ -74,8 +74,6 @@ class BatteryNotesSensorEntityDescription(
 ):
     """Describes Battery Notes sensor entity."""
 
-    unique_id_suffix: str
-
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -105,30 +103,30 @@ async def async_setup_entry(
 
         type_sensor_entity_description = BatteryNotesSensorEntityDescription(
             unique_id_suffix="_battery_type",
+            object_id_base="battery_type",
             key="battery_type",
             translation_key="battery_type",
             entity_category=EntityCategory.DIAGNOSTIC,
-            entity_type="sensor",
         )
 
         last_replaced_sensor_entity_description = BatteryNotesSensorEntityDescription(
             unique_id_suffix="_battery_last_replaced",
+            object_id_base="battery_last_replaced",
             key="battery_last_replaced",
             translation_key="battery_last_replaced",
             entity_category=EntityCategory.DIAGNOSTIC,
             device_class=SensorDeviceClass.TIMESTAMP,
             entity_registry_enabled_default=domain_config.enable_replaced,
-            entity_type="sensor",
         )
 
         battery_plus_sensor_entity_description = BatteryNotesSensorEntityDescription(
             unique_id_suffix="_battery_plus",
+            object_id_base="battery_plus",
             key="battery_plus",
             translation_key="battery_plus",
             device_class=SensorDeviceClass.BATTERY,
             suggested_display_precision=0 if domain_config.round_battery else 1,
-            entity_type="sensor",
-            require_device=True,
+            allow_source_device_fallback=False,
         )
 
         entities = [
@@ -712,24 +710,12 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
         if not self.coordinator.wrapped_battery:
             return
 
-        domain_config = self.domain_config
-
-        if domain_config.hide_battery:
-            if (
-                self.coordinator.wrapped_battery
-                and not self.coordinator.wrapped_battery.hidden
-            ):
-                registry.async_update_entity(
-                    self.coordinator.wrapped_battery.entity_id,
-                    hidden_by=er.RegistryEntryHider.INTEGRATION,
-                )
-        elif (
-            self.coordinator.wrapped_battery
-            and self.coordinator.wrapped_battery.hidden_by
-            == er.RegistryEntryHider.INTEGRATION
-        ):
-            registry.async_update_entity(
-                self.coordinator.wrapped_battery.entity_id, hidden_by=None
+        if self.domain_config.hide_battery:
+            async_hide_source_battery(
+                self.hass,
+                self.coordinator.config_entry.runtime_data.store,
+                self.coordinator.subentry.subentry_id,
+                self.coordinator.wrapped_battery.entity_id,
             )
 
         await self.coordinator.async_refresh()

@@ -72,6 +72,10 @@ SERVER_TYPE_OPTIONS = {
     SERVER_TYPE_LOCALAI: "LocalAI",
     SERVER_TYPE_GOOGLE_GEMINI: "Google (Gemini)",
 }
+
+# Server types that may serve decision models through the TypeSafe-compatible /v1/systemone API
+DECISION_SERVER_TYPES = (SERVER_TYPE_GENERIC, SERVER_TYPE_LLAMACPP)
+
 CONF_ALWAYS_CONTINUE_CONVERSATION = "always_continue_conversation"
 CONF_ALWAYS_CONTINUE_CONVERSATION_DEFAULT = False
 
@@ -94,6 +98,7 @@ CONF_CONTENT_INJECTION_METHOD_TOOL = "Tool Result"
 
 CONF_CONTENT_INJECTION_METHOD = "content_injection_method"
 CONF_CONTENT_INJECTION_METHODS = [
+    CONF_CONTENT_INJECTION_METHOD_SYSTEM,
     CONF_CONTENT_INJECTION_METHOD_TOOL,
     CONF_CONTENT_INJECTION_METHOD_ASSISTANT,
     CONF_CONTENT_INJECTION_METHOD_USER,
@@ -120,3 +125,12 @@ RECOMMENDED_CONVERSATION_OPTIONS = {
     CONF_LLM_HASS_API: [llm.LLM_API_ASSIST],
     CONF_PROMPT: llm.DEFAULT_INSTRUCTIONS_PROMPT,
 }
+
+CONF_CONTEXT_INJECTION_TEMPLATE = "context_injection_template"
+
+CONF_CONTEXT_INJECTION_TEMPLATE_DEFAULT = (
+    "The current date and time is: `{{ now().strftime('%A %d %B, %Y') }}` "
+    "at `{{ now().strftime('%-I:%M %p') }}`."
+)
+
+CONF_CONTEXT_INJECTION_OPTS = "context_injection_opts"

@@ -21,11 +21,15 @@ import cbor2
 from smartthings_local.ocf.observe_refresh import ObserveRefreshTask
 from smartthings_local.ocf.state_cache import StateCache
 
+from .registry.batch import is_stub_rep
 from .registry.capabilities.common import merge_options_field
 
 _LOGGER = logging.getLogger(__name__)
 
 REFRESH_INTERVAL_S = 6 * 3600.0
+# The thread exits as soon as its stop event is set unless a refresh is in
+# flight. It's a daemon, so one that outlives this simply dies with HA.
+REFRESH_JOIN_TIMEOUT_S = 5.0
 
 MODE_OBSERVE = "observe"
 MODE_POLL = "poll"
@@ -227,9 +231,9 @@ class ObserveManager:
         same way as everywhere else silently kept the stale `items`
         entry forever: an absent key merges as "unchanged" everywhere
         else, but on this href absent specifically means "cleared".
-        Every family that exposes an alarm sensor shares this href
-        (common.ALARMS, range_hood's own copy), so this is a full
-        replace for all of them, not a washer-specific carve-out.
+        Every family that exposes an alarm sensor binds this href through
+        common.ALARMS, so this is a full replace for all of them, not a
+        washer-specific carve-out.
 
         `apply()` is the sole path StateCache mutations flow through in
         this component (poll, sweep, and OBSERVE notify all funnel here),
@@ -259,7 +263,11 @@ class ObserveManager:
             return False
         with self._cache_lock:
             prior = self.cache.get(href) or {}
-            merged = dict(rep) if _is_alarms_href(href) else {**prior, **rep}
+            # A stub ({"href"} only, as a /device/0 sweep sends on some
+            # fridges) carries no alarm state, so it mustn't wipe the items a
+            # sub-poll filled in.
+            replace = _is_alarms_href(href) and not is_stub_rep(rep)
+            merged = dict(rep) if replace else {**prior, **rep}
             # A notify's options[] carries only the tokens that changed (a
             # washer dial change pushes just ["AvailableDelayTime_87"], issue
             # #579), so merge it by prefix; polls and sweeps read the whole
@@ -363,6 +371,22 @@ class ObserveManager:
             except Exception as e:
                 self.log.warning("subscribe %s failed: %s", href, e)
         return subscribed
+
+    def add_hrefs(self, session, hrefs: list[str]) -> None:
+        """Subscribe hrefs that joined after observe mode began (a sub-unit
+        that came back mid-run). Blocking. Each stays on the poll cadence
+        as a fallback until it pushes, like a subscribed-but-silent href."""
+        subscribed: set[str] = set()
+        for href in hrefs:
+            segs = [s for s in href.strip("/").split("/") if s]
+            try:
+                session.subscribe(segs)
+                subscribed.add(href)
+            except Exception as e:
+                self.log.warning("subscribe %s failed: %s", href, e)
+        self.subscribed_hrefs = self.subscribed_hrefs | subscribed
+        with self._notify_cond:
+            self.fallback_hrefs = self.fallback_hrefs | set(hrefs)
 
     def await_observe_notifies(
         self,
@@ -529,12 +553,18 @@ class ObserveManager:
         )
         self._refresh_thread.start()
 
-    def _stop_refresh_task(self) -> None:
+    def _stop_refresh_task(self) -> threading.Thread | None:
         if self._refresh_stop is not None:
             self._refresh_stop.set()
+        thread = self._refresh_thread
         self._refresh_thread = None
         self._refresh_task = None
         self._refresh_stop = None
+        return thread
 
     def close(self) -> None:
-        self._stop_refresh_task()
+        """Stop the refresh thread and wait for it. Blocks for as long as an
+        in-flight refresh takes, so call it off the event loop."""
+        thread = self._stop_refresh_task()
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(REFRESH_JOIN_TIMEOUT_S)

@@ -1,0 +1,460 @@
+{
+  "config": {
+    "flow_title": "{thermostat}",
+    "step": {
+      "user": {
+        "title": "Home Assistant 如何连接 Nest",
+        "menu_options": {
+          "nestlocal": "MQTT",
+          "zigbee2mqtt": "Zigbee2MQTT",
+          "zha": "ZHA",
+          "matter": "Matter"
+        }
+      },
+      "confirm": {
+        "description": "将 {thermostat} 添加到 unfr0zen？"
+      },
+      "nestlocal": {
+        "data": {
+          "base": "主题"
+        },
+        "data_description": {
+          "base": "nestlocal 的前缀加上设备序列号，例如 nestlocal/02AA01AC123456AB"
+        }
+      },
+      "zigbee2mqtt": {
+        "data": {
+          "base": "Zigbee2MQTT 基础主题"
+        }
+      },
+      "zigbee2mqtt_device": {
+        "data": {
+          "friendly_name": "恒温器"
+        }
+      },
+      "zha": {
+        "data": {
+          "device_id": "恒温器"
+        }
+      },
+      "matter": {
+        "data": {
+          "device_id": "恒温器"
+        }
+      }
+    },
+    "error": {
+      "no_schedule": "该主题没有 heating_times 或主题清单：请检查前缀和序列号",
+      "no_device": "Zigbee2MQTT 在该基础主题下未列出 unfr0zen Nest"
+    },
+    "abort": {
+      "already_configured": "此 Nest 已添加",
+      "mqtt_not_ready": "Home Assistant 中尚未设置 MQTT",
+      "no_device": "该集成中没有 unfr0zen Nest",
+      "not_a_schedule": "该主题没有受支持的日程或主题清单"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "name": "制热计划"
+      },
+      "hot_water": {
+        "name": "热水计划"
+      }
+    },
+    "button": {
+      "wake_screen": {
+        "name": "唤醒屏幕"
+      }
+    },
+    "select": {
+      "theme": {
+        "name": "主屏幕主题"
+      }
+    },
+    "switch": {
+      "screen_always_on": {
+        "name": "屏幕常亮"
+      },
+      "screen_brightness_auto": {
+        "name": "自动亮度"
+      }
+    },
+    "number": {
+      "screen_brightness": {
+        "name": "屏幕亮度"
+      },
+      "screen_timeout": {
+        "name": "屏幕超时时间"
+      }
+    },
+    "lock": {
+      "temperature_lock": {
+        "name": "温度锁"
+      }
+    },
+    "update": {
+      "theme": {
+        "name": "{theme} 主题"
+      }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "设置计划",
+      "description": "替换 Nest 制热计划中指定的日期，每天整体替换。",
+      "fields": {
+        "days": {
+          "name": "日期",
+          "description": "按日（mon 至 sun）列出设定点，每个设定点包含一个时间（HH:MM）和一个以 °C 为单位的温度。未指定的日期保持不变。"
+        }
+      }
+    },
+    "set_hot_water_schedule": {
+      "name": "设置热水计划",
+      "description": "替换 Nest 热水计划中指定的日期，每天整体替换。",
+      "fields": {
+        "days": {
+          "name": "日期",
+          "description": "按日（mon 至 sun）列出开启时段，每个时段包含开启和关闭时间（HH:MM）；关闭时间早于开启时间的时段跨越午夜。未指定的日期保持不变。"
+        }
+      }
+    },
+    "lock_temperature": {
+      "name": "锁定温度",
+      "description": "设置锁的 PIN 和范围，然后锁定 Nest：其设定温度保持在范围内，在设备上更改需要 PIN。",
+      "fields": {
+        "code": {
+          "name": "PIN",
+          "description": "四位数字：要设置的 PIN。省略时 Nest 保留原有 PIN。"
+        },
+        "low": {
+          "name": "下限",
+          "description": "范围下限，°C。单独设置时 Nest 保持这一个温度。"
+        },
+        "high": {
+          "name": "上限",
+          "description": "范围上限，°C，不低于下限。"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "hot_water_calendar": {
+      "message": "{entity_id} 是热水日历：请使用 unfr0zen.set_hot_water_schedule"
+    },
+    "heating_calendar": {
+      "message": "{entity_id} 是制热日历：请使用 unfr0zen.set_schedule"
+    },
+    "not_writable": {
+      "message": "此 Nest 计划（{mode}）无法从 Home Assistant 更改"
+    },
+    "mqtt_nothing": {
+      "message": "未通过 MQTT 收到日程"
+    },
+    "mqtt_not_taken_schedule": {
+      "message": "Nest 未接受该计划：请查看 nestlocal 的日志"
+    },
+    "mqtt_not_taken_hot_water": {
+      "message": "Nest 未接受热水计划：请查看 nestlocal 的日志"
+    },
+    "z2m_nothing": {
+      "message": "Zigbee2MQTT 未发送 {key}"
+    },
+    "z2m_not_taken_schedule": {
+      "message": "Nest 未通过 Zigbee2MQTT 接受该计划"
+    },
+    "z2m_not_taken_hot_water": {
+      "message": "Nest 未通过 Zigbee2MQTT 接受热水计划"
+    },
+    "too_many_periods": {
+      "message": "Nest 每天最多接受 {max} 个热水时段"
+    },
+    "periods_overlap": {
+      "message": "热水时段在 {day} {time} 重叠"
+    },
+    "period_times": {
+      "message": "{day}：开启和关闭时间必须为 HH:MM，而不是 {entry}"
+    },
+    "period_empty": {
+      "message": "{day} {time}：时段须在开启之后关闭"
+    },
+    "no_period": {
+      "message": "计划中没有热水时段 {uid}"
+    },
+    "period_whole_days": {
+      "message": "热水时段需要开始和结束时间，而不是全天"
+    },
+    "period_whole_minutes": {
+      "message": "热水时段的开始和结束须为整分钟"
+    },
+    "period_order": {
+      "message": "热水时段须在开始之后、同一天内结束"
+    },
+    "matter_no_node": {
+      "message": "Matter 没有设备 {device} 的节点：{error}"
+    },
+    "changed_while_editing_schedule": {
+      "message": "Nest 的计划在编辑期间已更改：请重试"
+    },
+    "changed_while_editing_hot_water": {
+      "message": "Nest 的热水计划在编辑期间已更改：请重试"
+    },
+    "matter_not_taken_schedule": {
+      "message": "Nest 未接受该计划"
+    },
+    "matter_not_taken_hot_water": {
+      "message": "Nest 未接受热水计划"
+    },
+    "matter_no_water_heater": {
+      "message": "Matter 设备 {device} 没有热水器"
+    },
+    "matter_no_endpoint": {
+      "message": "Matter 服务器没有 Nest 的端点 {endpoint}：请重新访谈该设备"
+    },
+    "nestlocal_too_old": {
+      "message": "nestlocal 版本过旧，不支持 Matter 计划：请更新"
+    },
+    "nestlocal_too_old_mqtt": {
+      "message": "nestlocal 版本过旧，无法通过 MQTT 使用日程：请更新"
+    },
+    "matter_failed": {
+      "message": "Matter：{error}"
+    },
+    "begin_no_answer": {
+      "message": "Nest 未响应开始写入计划的请求"
+    },
+    "begin_refused": {
+      "message": "Nest 拒绝开始写入计划：{status}"
+    },
+    "commit_no_answer": {
+      "message": "Nest 未响应提交计划的请求"
+    },
+    "commit_refused": {
+      "message": "Nest 拒绝提交计划：{status}"
+    },
+    "temp_outside": {
+      "message": "{temp} °C 超出 {min}-{max} °C 范围"
+    },
+    "range_gap": {
+      "message": "{low}-{high} °C：高值必须比低值高 {gap} °C 或以上"
+    },
+    "days_object": {
+      "message": "days 必须是对象，例如 {example}"
+    },
+    "unknown_day": {
+      "message": "未知日期 {day}：请使用 {days}"
+    },
+    "day_list": {
+      "message": "{day} 必须是列表，例如 {example}"
+    },
+    "not_a_number": {
+      "message": "{day} {time}：{field} {value} 不是数字"
+    },
+    "bad_time": {
+      "message": "{day}：时间 {value} 不是 HH:MM"
+    },
+    "two_setpoints": {
+      "message": "{day}：{time} 有两个设定点"
+    },
+    "too_many_setpoints": {
+      "message": "Nest 每天最多接受 {max} 个设定点"
+    },
+    "no_setpoint": {
+      "message": "计划中没有设定点 {uid}"
+    },
+    "setpoint_whole_day": {
+      "message": "设定点需要开始时间，而不是全天"
+    },
+    "setpoint_whole_minute": {
+      "message": "设定点须从整分钟开始"
+    },
+    "title_range": {
+      "message": "以低值和高值命名事件，例如 19-24 °C"
+    },
+    "title_temp": {
+      "message": "以温度命名事件，例如 20.5 °C"
+    },
+    "weekly_only": {
+      "message": "Nest 的计划每周重复：请将事件设为每周重复，且不设结束"
+    },
+    "unknown_repeat_day": {
+      "message": "事件的重复规则中有未知日期 {day}"
+    },
+    "zha_no_cluster": {
+      "message": "ZHA 没有 {ieee} 的集群 {cluster}：{error}"
+    },
+    "zha_get_refused": {
+      "message": "Nest 拒绝了 Get Weekly Schedule：{response}"
+    },
+    "zha_set_refused": {
+      "message": "Nest 拒绝了 Set Weekly Schedule：{status}"
+    },
+    "zha_hot_water_read": {
+      "message": "Nest 未读取日期 {day} 的热水：{response}"
+    },
+    "zha_hot_water_refused": {
+      "message": "Nest 拒绝了热水时段 {periods}：{status}"
+    },
+    "zha_mixed_week": {
+      "message": "读取时 Nest 的计划发生了变化：请重试"
+    },
+    "lock_unavailable": {
+      "message": "Nest 的温度锁不可用"
+    },
+    "lock_pin_not_settable": {
+      "message": "无法通过 Matter 设置 PIN：请在 Nest 上设置后再锁定"
+    },
+    "lock_pin_format": {
+      "message": "PIN 为四位数字"
+    },
+    "lock_range_value": {
+      "message": "{value} °C 超出 {low}–{high} °C（步长 {step}）"
+    },
+    "lock_range_order": {
+      "message": "下限（{low} °C）高于上限（{high} °C）"
+    },
+    "lock_refused": {
+      "message": "Nest 拒绝了 {setting}：{status}"
+    },
+    "lock_needs_pin": {
+      "message": "Nest 拒绝锁定：需要先在 Nest 上或通过 MQTT 或 Zigbee 设置 PIN"
+    },
+    "theme_download_failed": {
+      "message": "无法下载主题包。"
+    },
+    "theme_download_http": {
+      "message": "无法下载主题包（HTTP {status}）。"
+    },
+    "theme_download_too_large": {
+      "message": "主题包超过了其目录条目允许的大小。"
+    },
+    "theme_download_timeout": {
+      "message": "下载主题超时。"
+    },
+    "theme_package_invalid": {
+      "message": "主题的签名清单无效。"
+    },
+    "theme_package_mismatch": {
+      "message": "下载的主题包与其签名清单不符。"
+    },
+    "theme_cached_package_mismatch": {
+      "message": "已保存的主题包与其清单不再相符。请取消后重新安装。"
+    },
+    "theme_no_response": {
+      "message": "温控器没有响应。请检查其连接后重试。"
+    },
+    "theme_offline": {
+      "message": "温控器已离线。"
+    },
+    "theme_busy": {
+      "message": "已有一个主题操作正在进行。"
+    },
+    "theme_no_pending": {
+      "message": "没有被中断的安装。"
+    },
+    "theme_retry_pending": {
+      "message": "请重试被中断的操作以获取其结果。"
+    },
+    "theme_resolve_pending": {
+      "message": "请先重试或取消被中断的操作。"
+    },
+    "theme_catalogue_unavailable": {
+      "message": "主题目录不可用。"
+    },
+    "theme_not_in_catalogue": {
+      "message": "此主题已不在目录中。请刷新后重试。"
+    },
+    "theme_local_conflict": {
+      "message": "您自己的一个主题已在温控器上使用此名称。"
+    },
+    "theme_already_installed": {
+      "message": "此版本的主题已安装。"
+    },
+    "theme_not_installed": {
+      "message": "此主题未安装。"
+    },
+    "theme_stock_not_removable": {
+      "message": "原厂主题无法删除。"
+    },
+    "theme_remove_active": {
+      "message": "请先选择其他主题，再删除此主题。"
+    },
+    "theme_transfer_stalled": {
+      "message": "温控器不再接收此主题。请重试以继续。"
+    },
+    "theme_install_unconfirmed": {
+      "message": "温控器未确认安装。"
+    },
+    "theme_wrong_package": {
+      "message": "温控器安装的包与发送的包不同。"
+    },
+    "theme_cancel_unconfirmed": {
+      "message": "温控器未确认取消。"
+    },
+    "theme_operation_unconfirmed": {
+      "message": "温控器未确认此操作。"
+    },
+    "theme_reply_invalid": {
+      "message": "无法读取温控器的回复。请重试此操作。"
+    },
+    "theme_select_required": {
+      "message": "请选择一个 unfr0zen 主屏幕主题选择器。"
+    },
+    "theme_unsupported": {
+      "message": "此温控器的固件不支持安装主题。"
+    },
+    "theme_matter_unavailable": {
+      "message": "无法通过 Matter 安装主题。请更新温控器固件并检查其连接。"
+    },
+    "theme_zigbee_unavailable": {
+      "message": "无法通过 Zigbee 安装主题。请检查温控器及其 Zigbee 连接。"
+    },
+    "theme_matter_refused": {
+      "message": "温控器拒绝了通过 Matter 传输主题。"
+    },
+    "theme_zigbee_refused": {
+      "message": "温控器拒绝了通过 Zigbee 传输主题。"
+    },
+    "theme_catalogue_stale": {
+      "message": "无法刷新目录；显示最近一次收到的目录。"
+    },
+    "theme_catalogue_missing": {
+      "message": "无法加载主题目录。"
+    },
+    "theme_device_busy": {
+      "message": "温控器正忙。请稍后重试。"
+    },
+    "theme_device_installing": {
+      "message": "温控器上正在进行另一个安装。"
+    },
+    "theme_device_unavailable": {
+      "message": "温控器的主题安装程序不可用。"
+    },
+    "theme_device_storage_full": {
+      "message": "温控器的主题存储已满。请先删除一个不用的主题。"
+    },
+    "theme_device_no_space": {
+      "message": "温控器没有足够的可用空间来安装此主题。"
+    },
+    "theme_device_cannot_draw": {
+      "message": "温控器无法绘制此主题，因此未安装。"
+    },
+    "theme_device_bad_package": {
+      "message": "温控器拒绝了主题包。"
+    },
+    "theme_device_changed": {
+      "message": "温控器上的主题已在此期间更改。请重试。"
+    },
+    "theme_device_activation_unconfirmed": {
+      "message": "温控器未确认主题切换。"
+    },
+    "theme_device_protocol": {
+      "message": "温控器与 Home Assistant 失去了传输进度。请重试。"
+    },
+    "theme_device_error": {
+      "message": "温控器拒绝了主题操作。"
+    }
+  }
+}

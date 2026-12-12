@@ -15,20 +15,24 @@ here; they read washer-only fields off the same shared /course/vs/0 options
 array.
 """
 
+import math
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 from ..capability import Capability
 from ..entities import BinarySensorDesc, SelectDesc, SensorDesc, SwitchDesc
 from .laundry import (
+    LAUNDRY_OUT_TIME,
     OPTION_KIND_RINSE,
     OPTION_KIND_SOIL,
     OPTION_KIND_SPIN,
     OPTION_KIND_WATER_TEMPERATURE,
-    _course_codes_from_supported_options,
+    QUICK_DRIVE,
+    _is_hex,
     bool_option_exists,
-    bool_option_switch,
+    bool_option_light,
     course_narrowed_options,
-    cycle_options,
+    course_option_switch,
     cycle_select,
     drum_clean_cycles_remaining,
     drum_clean_last_cleaned,
@@ -37,7 +41,7 @@ from .laundry import (
     option_write,
     washer_cycle_fallback,
 )
-from .operational import OPERATIONAL_STATE
+from .operational import OPERATIONAL_STATE, _remaining_seconds, _state_is_active
 
 # Course_XX hex code labels (translations/en.json,
 # washer_cycle_table_02.state.<id>) come from several devices, cross-checked
@@ -50,7 +54,9 @@ from .operational import OPERATIONAL_STATE
 # Self Clean+) verified directly on a WF50A8600AV/US by reading back the raw
 # code after selecting each cycle on the appliance (issue #80). 2 more
 # ('0A' Towels, 'B0' Mixed Load) reported for a WW90DG5G34ABLE on the same
-# Table_02 family (issue #363). Several codes legitimately share a label
+# Table_02 family (issue #363). 7 high-range codes (A1/A7/A9/AD/59/A8/AA)
+# from an AWM-US-M64-25-WD80 all-in-one, each selected on the panel and read
+# back (issue #784). Several codes legitimately share a label
 # across different course tables -- '21'/'65' Colors, '27'/'5E'/'78'
 # Rinse+Spin, '0A'/'33'/'54'/'70' Towels -- not typos. (This list said
 # "'24' Towels" until issue #343 found 24/33 transposed; 24 is Bedding.)
@@ -78,7 +84,10 @@ from .operational import OPERATIONAL_STATE
 # an unconfirmed code (FlexWash's washer_flexwash_device fixture, for
 # instance) still renders that code raw rather than borrowing a Table_02
 # label -- the two tables are unrelated code spaces despite a handful of
-# overlapping hex values.
+# overlapping hex values. A WD80N645OOW/EU washer-dryer's owner read six more
+# out of the app (issue #736), and a WW10M86INOA/EN's owner named BD (#798).
+# A WW9000HE's owner named its 22 codes from the panel (#635); none overlap
+# the codes above.
 # ---------------------------------------------------------------------------
 
 # /washer/vs/0 -- wash temperature, spin speed, rinse cycle count, soil level.
@@ -117,6 +126,8 @@ def _wash_control_present(name):
 
 
 _TEMPERATURE = "x.com.samsung.da.waterTemperature"
+_COMBO_DRY_TEMPERATURE = "x.com.samsung.da.comboDryTemperature"
+_WRINKLE_PREVENT = "x.com.samsung.da.wrinklePrevent"
 _SUPPORTED_TEMPERATURE = "x.com.samsung.da.supportedWaterTemperature"
 _RINSE = "x.com.samsung.da.rinseCycles"
 _SUPPORTED_RINSE = "x.com.samsung.da.supportedRinseCycles"
@@ -156,7 +167,7 @@ def _rinse_options(resources):
 # which is also the value it takes back; Samsung's app shows 70 there. Keyed
 # by course table, because course codes mean different courses per table:
 # 0x63 is Drum Clean on Table_00 (a WW6500's dial walk).
-_DRUM_CLEAN_COURSES = {"Table_00": frozenset({"63"})}
+_DRUM_CLEAN_COURSES = {"Table_00": frozenset({"63"}), "Table_02": frozenset({"29"})}
 _DRUM_CLEAN_HOT_SUPPORT = frozenset({"70", "75", "80", "90", "95"})
 
 
@@ -170,6 +181,40 @@ def _temperature_label(value, resources):
     if not isinstance(course, str) or course.upper() not in _DRUM_CLEAN_COURSES.get(table, ()):
         return None
     return "70" if _DRUM_CLEAN_HOT_SUPPORT.intersection(supported) else None
+
+
+# The app greys out some wash dials on a Table_02 course although the board's
+# option mask still leaves two values for them (a WD90DG6G94BKU3: Eco 40-60
+# and AI Wash fix their temperature, Wash+Dry also its spin, Drum Clean+ all
+# three). The select then keeps only its live value, as it does where the
+# mask already allows one, so Home Assistant can't offer a pick the app
+# refuses. Keyed by table because course codes mean different courses per
+# table.
+_APP_LOCKED_DIALS = {
+    "Table_02": {
+        "1C": frozenset({"temperature"}),
+        "2B": frozenset({"temperature"}),
+        "36": frozenset({"temperature", "spin"}),
+        "29": frozenset({"temperature", "spin", "rinse"}),
+    }
+}
+
+
+def _app_locked(dial, field, options):
+    def _options(resources):
+        narrowed = options(resources)
+        course_rep = resources.get("/course/vs/0") or {}
+        course = option_value(course_rep.get("x.com.samsung.da.options"), "Course")
+        course_table = resources.get("/st/washercourse/vs/0") or {}
+        table = course_table.get("x.com.samsung.da.st.courseTable")
+        if not isinstance(course, str):
+            return narrowed
+        if dial not in _APP_LOCKED_DIALS.get(table, {}).get(course.upper(), ()):
+            return narrowed
+        live = (resources.get("/washer/vs/0") or {}).get(field)
+        return [live] if isinstance(live, str) and live in narrowed else narrowed
+
+    return _options
 
 
 WASHER_SETTINGS = Capability(
@@ -187,7 +232,7 @@ WASHER_SETTINGS = Capability(
             field=_TEMPERATURE,
             icon="mdi:thermometer-water",
             entity_category="config",
-            options=_temperature_options,
+            options=_app_locked("temperature", _TEMPERATURE, _temperature_options),
             display_fn=_temperature_label,
             exists_fn=_wash_control_present("waterTemperature"),
             write_fn=lambda p, rep, href=None: (
@@ -200,10 +245,14 @@ WASHER_SETTINGS = Capability(
             field="x.com.samsung.da.spinLevel",
             icon="mdi:sync",
             entity_category="config",
-            options=course_narrowed_options(
-                OPTION_KIND_SPIN,
+            options=_app_locked(
+                "spin",
                 "x.com.samsung.da.spinLevel",
-                "x.com.samsung.da.supportedSpinLevel",
+                course_narrowed_options(
+                    OPTION_KIND_SPIN,
+                    "x.com.samsung.da.spinLevel",
+                    "x.com.samsung.da.supportedSpinLevel",
+                ),
             ),
             exists_fn=_wash_control_present("spinLevel"),
             write_fn=lambda p, rep, href=None: (
@@ -216,7 +265,7 @@ WASHER_SETTINGS = Capability(
             field=_RINSE,
             icon="mdi:water-sync",
             entity_category="config",
-            options=_rinse_options,
+            options=_app_locked("rinse", _RINSE, _rinse_options),
             exists_fn=_wash_control_present("rinseCycles"),
             write_fn=lambda p, rep, href=None: (
                 ["washer", "vs", "0"],
@@ -275,6 +324,46 @@ WASHER_SETTINGS = Capability(
             write_fn=lambda p, rep, href=None: (
                 ["washer", "vs", "0"],
                 {"x.com.samsung.da.dryLevel": p},
+            ),
+        ),
+        # The rest of a combo's dry surface on the same resource, as the
+        # AWM-US-M64 washer-dryers report it (issues #784, #786). Writes take
+        # the {field: value} shape dryLevel's write uses here; not yet
+        # confirmed live for these three fields.
+        SelectDesc(
+            key="combo_dry_temperature",
+            translation_key="drying_temperature",
+            field=_COMBO_DRY_TEMPERATURE,
+            icon="mdi:thermometer",
+            entity_category="config",
+            options_field="x.com.samsung.da.supportedComboDryTemperature",
+            exists_fn=_wash_control_present("comboDryTemperature"),
+            write_fn=lambda p, rep, href=None: (
+                ["washer", "vs", "0"],
+                {_COMBO_DRY_TEMPERATURE: p},
+            ),
+        ),
+        SelectDesc(
+            key="dry_time",
+            field="x.com.samsung.da.dryTime",
+            icon="mdi:timer",
+            entity_category="config",
+            options_field="x.com.samsung.da.supportedDryTime",
+            exists_fn=lambda rep, resources: bool(rep.get("x.com.samsung.da.supportedDryTime")),
+            write_fn=lambda p, rep, href=None: (
+                ["washer", "vs", "0"],
+                {"x.com.samsung.da.dryTime": p},
+            ),
+        ),
+        SwitchDesc(
+            key="wrinkle_prevent",
+            field=_WRINKLE_PREVENT,
+            icon="mdi:iron",
+            entity_category="config",
+            exists_fn=lambda rep, resources: _WRINKLE_PREVENT in rep,
+            value_fn=lambda v: v == "On",
+            write_fn=lambda p, rep, href=None: (
+                (["washer", "vs", "0"], {_WRINKLE_PREVENT: p}) if p in ("On", "Off") else None
             ),
         ),
     ),
@@ -363,101 +452,6 @@ def _level_write(prefix):
 def _dosing_low(prefix):
     return lambda rep: (
         option_value(rep.get("x.com.samsung.da.options"), prefix) not in (None, "Off")
-    )
-
-
-def _is_hex(value):
-    return (
-        isinstance(value, str) and bool(value) and all(c in "0123456789abcdefABCDEF" for c in value)
-    )
-
-
-# Bubble soak / pre-wash / intensive-wash toggles, from the same options[]
-# array (issue #22 follow-up). Each rides as a plain '<Prefix>_On'/'_Off'
-# token, confirmed against a dump taken with Bubble Soak switched on in the
-# app -- the same shape as AiOption/KidsLockBypass in this array.
-#
-# Each also has a hex-pair availability field (BubbleSoakSet,
-# PreWashAvailableSet, IntensiveAvailableSet) with one byte per course: 'F0'
-# where the app enables the control, '00' where it is grayed out. The bytes
-# follow supportedOptions' course order, not editCourseList's (#511): on the
-# three dumps where the orders differ, editCourseList order would enable
-# bubble soak on Drain/Spin and gray out pre-wash on Cotton. exists_fn only
-# runs once at setup, so validate_fn does this per-course check on every
-# write instead, rejecting an on-write with a user-facing error rather than
-# silently no-opping. The read/write/presence machinery is
-# laundry.bool_option_switch, shared with dishwasher's toggles.
-#
-# Extra Rinse passes supported_options_only: its availability bytes follow
-# the supportedOptions record order, and a 25-record table against a
-# 21-entry editCourseList shows the two orders can differ -- so the
-# edit-list fallback below must not decide its bitmap. Unresolvable data
-# reports unknown and leaves the write to the appliance.
-def _bool_option_switch(key, icon, prefix, availability_field, *, supported_options_only=False):
-    def _supported_options_table(course_rep):
-        """The supportedOptions hex table, or None when it is missing or
-        malformed."""
-        table = course_rep.get("x.com.samsung.da.supportedOptions")
-        if isinstance(table, list):
-            table = table[0] if table else None
-        return table if _is_hex(table) else None
-
-    def course_supported(rep, resources):
-        """Whether the selected course allows this toggle; None when the
-        availability data can't be resolved (unrecognized course, missing
-        or mismatched-length bitmap)."""
-        opts = rep.get("x.com.samsung.da.options") or []
-        current = option_value(opts, "Course")
-        course_rep = resources.get("/course/vs/0") or {}
-        if supported_options_only:
-            table = _supported_options_table(course_rep)
-            if table is None:
-                return None
-            course_rep = {
-                **course_rep,
-                "x.com.samsung.da.supportedOptions": table,
-            }
-            courses = _course_codes_from_supported_options(course_rep)
-        else:
-            courses = _course_codes_from_supported_options(course_rep) or cycle_options(resources)
-        if not current or current not in courses:
-            return None
-        raw = option_value(opts, availability_field)
-        if supported_options_only:
-            if not _is_hex(raw) or len(raw) % 2:
-                return None
-        elif raw is None:
-            return None
-        pairs = hex_pairs(raw)
-        if len(pairs) != len(courses):
-            return None
-        return pairs[courses.index(current)] == "F0"
-
-    def validate(p, rep, resources):
-        """Reject turning on when the selected course's byte in
-        `availability_field` isn't 'F0'. Turning off is never blocked, and
-        unresolvable data allows the write -- a false rejection is worse
-        than an occasional no-op."""
-        if p != "On":
-            return None
-        supported = course_supported(rep, resources)
-        if supported is False:
-            return f"{key}_unavailable_for_cycle"
-        return None
-
-    def extra_attributes(rep, resources):
-        """Report whether this option is supported for the active course."""
-        supported = course_supported(rep, resources)
-        return {"course_supported": supported}
-
-    return bool_option_switch(
-        key,
-        icon,
-        prefix,
-        entity_category="config",
-        gate_on_presence=True,
-        validate_fn=validate,
-        extra_state_attributes_fn=extra_attributes,
     )
 
 
@@ -560,27 +554,6 @@ def _add_wash_indicator(rep):
     return raw.lower() == "on" if isinstance(raw, str) else None
 
 
-# LaundryOutTime_<minutes> is the app's reminder that a finished load is
-# still in the drum, repeated every 30, 60 or 90 minutes; 0 is off (issue
-# #515). A plain one-token write, measured on a WD91N642OOW and a WW6500.
-# Bound only on those four values: a onebody combo reports LaundryOutTime_158,
-# which is something else.
-_LAUNDRY_OUT_TIMES = ("0", "30", "60", "90")
-
-
-def _laundry_out_time(rep):
-    raw = option_value(rep.get("x.com.samsung.da.options"), "LaundryOutTime")
-    return raw if raw in _LAUNDRY_OUT_TIMES else None
-
-
-def _laundry_out_time_write(p, rep, href=None):
-    if p not in _LAUNDRY_OUT_TIMES:
-        return None
-    return ["course", "vs", "0"], {
-        "x.com.samsung.da.options": option_write("LaundryOutTime", p),
-    }
-
-
 # QuickWash_<Not_Used|Off|On>: Not_Used means the model has no QuickWash at
 # all, the other two whether it is selected. Read-only; nothing writes it,
 # the app included.
@@ -595,6 +568,14 @@ def _quick_wash(rep):
     return state if state in _QUICK_WASH_STATES else None
 
 
+def _combo_dry_clean_remaining(rep):
+    return drum_clean_cycles_remaining(rep, "DrumComboDryCleanProposal", "WashingComboDryingTimes")
+
+
+def _combo_dry_clean_last(rep):
+    return drum_clean_last_cleaned(rep, "DrumComboDryCleanLog")
+
+
 def _washer_course_label(value, resources):
     """Personal-course name, else raw hex code to avoid cosmetic splitting."""
     label = washer_cycle_fallback(value, resources)
@@ -603,6 +584,101 @@ def _washer_course_label(value, resources):
     if _is_hex(value) and len(value) == 2:
         return value
     return None
+
+
+# AI Energy Mode (#946, WW11BB534DAES3): the app turns it on with a DRLC
+# event on /drlc/vs/0, and the washer reports it back as SavingMode_On on
+# /course/vs/0. Writing SavingMode_On to the course is answered 2.04 and
+# ignored. A start stamped an hour in the past held on every try, the
+# current time not reliably. The event lasts the 1440 minutes written.
+HREF_DRLC = "/drlc/vs/0"
+_DRLC = "x.com.samsung.da."
+_DRLC_MINUTES = 1440
+# Renewed once less than this is left, so an event outlives a long HA outage.
+AI_ENERGY_RENEW_BEFORE = timedelta(hours=12)
+
+
+def _drlc_body(on: bool, now: datetime) -> dict:
+    if not on:
+        return {
+            _DRLC + "drlcLevel": "0",
+            _DRLC + "durationminutes": "0",
+            _DRLC + "start": "0000-00-00T00:00:00Z",
+            _DRLC + "override": "Off",
+        }
+    start = now.astimezone(UTC) - timedelta(hours=1)
+    return {
+        _DRLC + "drlcLevel": "2",
+        _DRLC + "durationminutes": str(_DRLC_MINUTES),
+        _DRLC + "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        _DRLC + "override": "Off",
+    }
+
+
+def _ai_energy_write(p, _rep, href=None):
+    if p not in ("On", "Off"):
+        return None
+    return ["drlc", "vs", "0"], _drlc_body(p == "On", datetime.now(UTC))
+
+
+def _drlc_controls_ai_energy(resources) -> bool:
+    """A board with /energy/ailevel/vs/0 already has a confirmed AI energy
+    control (#40), so the DRLC one stands down there."""
+    return HREF_DRLC in resources and "/energy/ailevel/vs/0" not in resources
+
+
+def _ai_energy_exists(rep, resources):
+    return (
+        _drlc_controls_ai_energy(resources)
+        and option_value(rep.get("x.com.samsung.da.options"), "SavingMode") is not None
+    )
+
+
+def ai_energy_renewal_due(resources: dict, now: datetime) -> bool:
+    """Whether AI Energy Mode is on and its DRLC event ends within
+    AI_ENERGY_RENEW_BEFORE. Read from the device, so it holds across restarts;
+    an event with no readable start or duration is left alone."""
+    if not _drlc_controls_ai_energy(resources):
+        return False
+    course = resources.get("/course/vs/0") or {}
+    if option_value(course.get("x.com.samsung.da.options"), "SavingMode") != "On":
+        return False
+    drlc = resources.get(HREF_DRLC) or {}
+    try:
+        start = datetime.strptime(drlc[_DRLC + "start"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+        minutes = int(drlc[_DRLC + "durationminutes"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    if minutes <= 0:
+        return False
+    return start + timedelta(minutes=minutes) - now < AI_ENERGY_RENEW_BEFORE
+
+
+AI_ENERGY_MODE = SwitchDesc(
+    key="ai_energy_mode",
+    icon="mdi:leaf",
+    entity_category="config",
+    exists_fn=_ai_energy_exists,
+    rep_fn=lambda rep: option_value(rep.get("x.com.samsung.da.options"), "SavingMode") == "On",
+    write_fn=_ai_energy_write,
+    # Confirmed with Smart Control off and in standby (#946).
+    needs_remote_control=False,
+)
+
+# Whether the washer is saving energy right now: Off idle, On during a cycle
+# with AI Energy Mode applied (#946).
+DRLC = Capability(
+    href=HREF_DRLC,
+    poll_tier="cold",
+    entities=(
+        BinarySensorDesc(
+            key="energy_saving_active",
+            field=_DRLC + "realSaving",
+            icon="mdi:leaf",
+            value_fn=lambda v: str(v).lower() == "on",
+        ),
+    ),
+)
 
 
 WASHER_COURSE = Capability(
@@ -616,7 +692,13 @@ WASHER_COURSE = Capability(
             table_href="/st/washercourse/vs/0",
             display_fn=_washer_course_label,
         ),
-        _bool_option_switch(
+        # Same lamp token and write contract as dryer.DRYER_COURSE.
+        bool_option_light(
+            "drum_light",
+            "mdi:lightbulb",
+            "DrumLight",
+        ),
+        course_option_switch(
             "extra_rinse",
             "mdi:water-plus",
             "ExtraRinse",
@@ -639,6 +721,35 @@ WASHER_COURSE = Capability(
             exists_fn=lambda rep, resources: drum_clean_last_cleaned(rep) is not None,
             rep_fn=drum_clean_last_cleaned,
         ),
+        # The same reminder for a combo's drying cycles (issue #786): the
+        # AWM-US-M64 reports DrumComboDryCleanProposal_30 against
+        # WashingComboDryingTimes_<n>, and logs DrumComboDryCleanLog_<ISO>.
+        SensorDesc(
+            key="combo_dry_clean_cycles_remaining",
+            unit="cycles",
+            icon="mdi:tumble-dryer-alert",
+            state_class="measurement",
+            exists_fn=lambda rep, resources: _combo_dry_clean_remaining(rep) is not None,
+            rep_fn=_combo_dry_clean_remaining,
+        ),
+        SensorDesc(
+            key="combo_dry_clean_last_cleaned",
+            device_class="timestamp",
+            icon="mdi:calendar-clock",
+            entity_category="diagnostic",
+            exists_fn=bool_option_exists("DrumComboDryCleanLog"),
+            rep_fn=_combo_dry_clean_last,
+        ),
+        # Reports the post-cycle anti-wrinkle tumble, as on a dryer.
+        BinarySensorDesc(
+            key="wrinkle_prevent_active",
+            icon="mdi:iron-outline",
+            exists_fn=bool_option_exists("WrinklePreventRunning"),
+            rep_fn=lambda rep: (
+                option_value(rep.get("x.com.samsung.da.options"), "WrinklePreventRunning") == "On"
+            ),
+        ),
+        AI_ENERGY_MODE,
         SelectDesc(
             key="detergent_quantity",
             icon="mdi:cup-water",
@@ -693,11 +804,12 @@ WASHER_COURSE = Capability(
             exists_fn=bool_option_exists("SoftenerAlarm"),
             rep_fn=_dosing_low("SoftenerAlarm"),
         ),
-        _bool_option_switch("bubble_soak", "mdi:chart-bubble", "BubbleSoak", "BubbleSoakSet"),
-        _bool_option_switch(
+        QUICK_DRIVE,
+        course_option_switch("bubble_soak", "mdi:chart-bubble", "BubbleSoak", "BubbleSoakSet"),
+        course_option_switch(
             "pre_wash", "mdi:washing-machine", "PreWashSetting", "PreWashAvailableSet"
         ),
-        _bool_option_switch(
+        course_option_switch(
             "intensive", "mdi:washing-machine", "IntensiveSetting", "IntensiveAvailableSet"
         ),
         SwitchDesc(
@@ -728,15 +840,7 @@ WASHER_COURSE = Capability(
             exists_fn=bool_option_exists("AddWashIndicator"),
             rep_fn=_add_wash_indicator,
         ),
-        SelectDesc(
-            key="laundry_out_time",
-            icon="mdi:bell-alert-outline",
-            entity_category="config",
-            options=_LAUNDRY_OUT_TIMES,
-            exists_fn=lambda rep, resources: _laundry_out_time(rep) is not None,
-            rep_fn=_laundry_out_time,
-            write_fn=_laundry_out_time_write,
-        ),
+        LAUNDRY_OUT_TIME,
         SensorDesc(
             key="quick_wash",
             icon="mdi:timer-fast-outline",
@@ -785,6 +889,69 @@ def _delay_wash_set_exists(rep, resources):
     return _washes(rep) and not has_field
 
 
+# A combo splits its progress into the wash and dry phases (issues #784,
+# #786): progressPercentageWashing/Drying beside the overall figure, and
+# remainingWashTime beside remainingTime. Zero outside a running cycle, like
+# progress_percentage, since idle boards keep the last cycle's numbers. Gated
+# on the dry figure: a plain WF80H reports the wash ones too, where they only
+# repeat the overall progress.
+def _phase_percentage(field):
+    def read(rep):
+        if not _state_is_active(rep):
+            return 0
+        try:
+            return int(rep[field])
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    return read
+
+
+def _wash_remaining_minutes(rep):
+    if not _state_is_active(rep):
+        return None
+    total_s = _remaining_seconds(rep.get(_REMAINING_WASH_TIME))
+    return None if total_s is None else math.ceil(total_s / 60)
+
+
+_WASHING_PERCENT = "x.com.samsung.da.progressPercentageWashing"
+_DRYING_PERCENT = "x.com.samsung.da.progressPercentageDrying"
+_REMAINING_WASH_TIME = "x.com.samsung.da.remainingWashTime"
+
+
+def _has_dry_phase(rep):
+    return _DRYING_PERCENT in rep
+
+
+_COMBO_PHASE_SENSORS = (
+    SensorDesc(
+        key="wash_progress_percentage",
+        icon="mdi:washing-machine",
+        unit="%",
+        state_class="measurement",
+        exists_fn=lambda rep, resources: _has_dry_phase(rep) and _WASHING_PERCENT in rep,
+        rep_fn=_phase_percentage(_WASHING_PERCENT),
+    ),
+    SensorDesc(
+        key="dry_progress_percentage",
+        icon="mdi:tumble-dryer",
+        unit="%",
+        state_class="measurement",
+        exists_fn=lambda rep, resources: _has_dry_phase(rep),
+        rep_fn=_phase_percentage(_DRYING_PERCENT),
+    ),
+    SensorDesc(
+        key="wash_remaining_minutes",
+        icon="mdi:clock-outline",
+        unit="min",
+        device_class="duration",
+        state_class="measurement",
+        exists_fn=lambda rep, resources: _has_dry_phase(rep) and _REMAINING_WASH_TIME in rep,
+        rep_fn=_wash_remaining_minutes,
+    ),
+)
+
+
 # The shared operational state, plus what supportedProgress says about a
 # washer's own options. A dishwasher lists Prewash on every course, so these
 # stay out of the shared capability.
@@ -792,6 +959,7 @@ WASHER_OPERATIONAL_STATE = replace(
     OPERATIONAL_STATE,
     entities=(
         *OPERATIONAL_STATE.entities,
+        *_COMBO_PHASE_SENSORS,
         BinarySensorDesc(
             key="pre_wash_selected",
             icon="mdi:washing-machine",

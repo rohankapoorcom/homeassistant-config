@@ -59,6 +59,7 @@ class SignalConsumer:
         if signal.modulation:
             state[ATTR_MODULATION] = signal.modulation
         self._mqtt_publish(ATTR_STATE, state, self._mybase, encoded=True)
+        return True
 
     def _mqtt_publish(self, topic, value, mybase, encoded=False):
         if encoded:

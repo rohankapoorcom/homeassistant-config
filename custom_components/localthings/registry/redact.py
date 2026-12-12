@@ -34,6 +34,10 @@ _SENSITIVE_SUBSTRINGS = (
     # DevConf's x.com.samsung.ssolist: embedded JSON holding the owner's
     # Samsung account e-mail. Its inner keys aren't walked, so drop it whole.
     "ssolist",
+    # A TV's appdata x.com.samsung.tv.tvtomobile: embedded JSON that can hold
+    # the Samsung account list or a remote token (#815). Dropped whole for
+    # the same reason.
+    "tvtomobile",
     # /wirelessinfo/vs/0's connectedApSsid -- the owner's WiFi network name.
     # Not an account credential, which is why it slipped past the rules
     # above, but it is a location identifier: public wardriving databases map
@@ -57,12 +61,22 @@ _SENSITIVE_SUBSTRINGS = (
 # the identity every entity in a report is named after -- which is exactly
 # what made #381's first diagnostics download unable to answer it.
 # x.com.samsung.rmd: the paired phone's name and model; laststatus and
-# connectioninfo: provisioning ids and an on/off history.
+# connectioninfo: provisioning ids and an on/off history. groupName,
+# masterName, masterDi and nick are the soundbar's multiroom group and nearby
+# speakers' owner-set names and ids (HW-Q700C, #796); code_challenge is the
+# Alexa sign-in's PKCE challenge, and userprofile the signed-in Amazon
+# account's name, e-mail and postal code as embedded JSON (HW-Q850A, #877).
 _SENSITIVE_EXACT = frozenset(
     {
         "n",
         "tnn",
         "cd",
+        "nick",
+        "groupname",
+        "mastername",
+        "masterdi",
+        "x.com.samsung.alexa.code_challenge",
+        "x.com.samsung.alexa.userprofile",
         "x.com.samsung.networkaudio.name",
         "x.com.samsung.rmd",
         "x.com.samsung.provisioning.sessionid",
@@ -76,11 +90,17 @@ _SENSITIVE_EXACT = frozenset(
 # after its owner, and ip is a LAN address.
 _CONNECTION_ROW_KEYS = frozenset({"name", "groupname", "ip"})
 
+# A groupdiscovery candidate (a nearby speaker) has a nick; its di is that
+# speaker's id, unlike /oic/d's own di above.
+_SPEAKER_ROW_KEYS = frozenset({"di"})
+
 # Whole-segment matches (the whole key, or its tail after "." or "_"):
 # UPnP's udn is a per-unit UUID, and sn/dsn are serial numbers (the TV's
 # x.com.samsung.tv.sn, the soundbar's Alexa product_dsn). As substrings they
-# show up inside harmless keys (autoLoudness and the like).
-_SENSITIVE_SUFFIXES = ("udn", "sn", "dsn")
+# show up inside harmless keys (autoLoudness and the like). A TV's msoinfo
+# city and zipcode, its deviceinfo ipv4/ipv6 (an EUI-64 IPv6 also encodes
+# the MAC) and iotHub's hubEUI identify the home or the unit (#895).
+_SENSITIVE_SUFFIXES = ("udn", "sn", "dsn", "city", "zipcode", "ipv4", "ipv6", "hubeui")
 
 
 def _is_sensitive_key(key: str) -> bool:
@@ -96,6 +116,11 @@ def _is_sensitive_key(key: str) -> bool:
 # like 'bm', which is also an /oic/res link key, so match MACs by value shape.
 _MAC_VALUE_RE = re.compile(r"\b(?:[0-9a-fA-F]{2}:){3,5}[0-9a-fA-F]{2}\b")
 
+# Embedded JSON hides its keys from the walk above, so an e-mail address is
+# also matched by shape wherever it lands. The letters-only TLD keeps a
+# version tag like fw@1.0.3 readable.
+_EMAIL_VALUE_RE = re.compile(r"[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}\b")
+
 
 def redact_resources(resources):
     """Recursively redact sensitive values, matched by key name or by shape.
@@ -105,10 +130,13 @@ def redact_resources(resources):
     """
     if isinstance(resources, dict):
         row = "connectionType" in resources
+        speaker = "nick" in resources
         return {
             key: (
                 REDACTED
-                if _is_sensitive_key(key) or (row and key.lower() in _CONNECTION_ROW_KEYS)
+                if _is_sensitive_key(key)
+                or (row and key.lower() in _CONNECTION_ROW_KEYS)
+                or (speaker and key.lower() in _SPEAKER_ROW_KEYS)
                 else redact_resources(value)
             )
             for key, value in resources.items()
@@ -116,5 +144,5 @@ def redact_resources(resources):
     if isinstance(resources, list):
         return [redact_resources(item) for item in resources]
     if isinstance(resources, str):
-        return _MAC_VALUE_RE.sub(REDACTED, resources)
+        return _EMAIL_VALUE_RE.sub(REDACTED, _MAC_VALUE_RE.sub(REDACTED, resources))
     return resources

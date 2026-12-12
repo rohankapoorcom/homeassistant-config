@@ -1,0 +1,52 @@
+set_schedule:
+  target:
+    entity:
+      integration: unfr0zen
+      domain: calendar
+  fields:
+    days:
+      required: true
+      example: '{"mon": [{"time": "06:30", "temp": 21}, {"time": "22:00", "temp": 17}]}'
+      selector:
+        object:
+
+set_hot_water_schedule:
+  target:
+    entity:
+      integration: unfr0zen
+      domain: calendar
+  fields:
+    days:
+      required: true
+      example: '{"mon": [{"on": "06:00", "off": "08:00"}]}'
+      selector:
+        object:
+
+lock_temperature:
+  target:
+    entity:
+      integration: unfr0zen
+      domain: lock
+  fields:
+    code:
+      example: "1234"
+      selector:
+        text:
+          type: password
+    low:
+      required: true
+      example: 19
+      selector:
+        number:
+          min: 4.5
+          max: 35
+          step: 0.5
+          unit_of_measurement: °C
+    high:
+      example: 22
+      selector:
+        number:
+          min: 4.5
+          max: 35
+          step: 0.5
+          unit_of_measurement: °C

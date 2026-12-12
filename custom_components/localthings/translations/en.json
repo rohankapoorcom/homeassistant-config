@@ -61,6 +61,18 @@
       "door_open": {
         "name": "Door"
       },
+      "door_1_open": {
+        "name": "Door 1"
+      },
+      "door_2_open": {
+        "name": "Door 2"
+      },
+      "door_3_open": {
+        "name": "Door 3"
+      },
+      "door_4_open": {
+        "name": "Door 4"
+      },
       "filter_blockage": {
         "name": "Filter blockage"
       },
@@ -81,9 +93,6 @@
       },
       "paired_hood_power": {
         "name": "Paired hood power"
-      },
-      "periodic_air_sensing": {
-        "name": "Periodic air sensing"
       },
       "pouring": {
         "name": "Pouring"
@@ -151,8 +160,71 @@
       "divider": {
         "name": "Divider"
       },
+      "reservoir_open": {
+        "name": "Reservoir"
+      },
       "wrinkle_prevent_active": {
         "name": "Wrinkle prevent active"
+      },
+      "cooktop_sync_control": {
+        "name": "Sync Control"
+      },
+      "cooktop_paused": {
+        "name": "Paused"
+      },
+      "booster_heater": {
+        "name": "Booster heater"
+      },
+      "bluetooth_pairing": {
+        "name": "Bluetooth pairing"
+      },
+      "rear_speakers": {
+        "name": "Rear speakers"
+      },
+      "woofer_connection": {
+        "name": "Woofer connection"
+      },
+      "bluetooth_speaker": {
+        "name": "Bluetooth speaker"
+      },
+      "ip_control": {
+        "name": "IP control"
+      },
+      "lamp": {
+        "name": "Lamp"
+      },
+      "energy_saving": {
+        "name": "Energy saving"
+      },
+      "mop_attached": {
+        "name": "Mop attached"
+      },
+      "dust_bag_full": {
+        "name": "Dock dust bag full"
+      },
+      "dock_filter": {
+        "name": "Dock filter"
+      },
+      "motor_filter": {
+        "name": "Motor filter"
+      },
+      "do_not_disturb": {
+        "name": "Do not disturb"
+      },
+      "clean_water_tank": {
+        "name": "Clean water tank"
+      },
+      "dirty_water_tank": {
+        "name": "Dirty water tank"
+      },
+      "station_water_leak": {
+        "name": "Station water leak"
+      },
+      "uv_sterilization": {
+        "name": "UV sterilization"
+      },
+      "energy_saving_active": {
+        "name": "Energy saving active"
       }
     },
     "button": {
@@ -203,6 +275,21 @@
       },
       "start_cooking": {
         "name": "Start cooking"
+      },
+      "pair_bluetooth": {
+        "name": "Pair Bluetooth"
+      },
+      "ambient_mode": {
+        "name": "Ambient mode"
+      },
+      "screen_off": {
+        "name": "Screen off"
+      },
+      "empty_dust_bin": {
+        "name": "Empty dust bin"
+      },
+      "find_robot": {
+        "name": "Find robot"
       }
     },
     "climate": {
@@ -245,6 +332,7 @@
         "state_attributes": {
           "preset_mode": {
             "state": {
+              "auto": "Auto",
               "smart": "Smart",
               "max": "Max",
               "mid": "Mid",
@@ -258,6 +346,15 @@
     "light": {
       "lamp": {
         "name": "Lamp"
+      },
+      "ambient_light": {
+        "name": "Ambient light"
+      },
+      "paired_hood_light": {
+        "name": "Paired hood light"
+      },
+      "drum_light": {
+        "name": "Drum light"
       }
     },
     "number": {
@@ -270,6 +367,12 @@
       "dispense_capacity": {
         "name": "Dispense capacity"
       },
+      "freezer_setpoint": {
+        "name": "Freezer setpoint"
+      },
+      "fridge_setpoint": {
+        "name": "Fridge setpoint"
+      },
       "good_sleep": {
         "name": "Good Sleep"
       },
@@ -278,6 +381,12 @@
       },
       "oven_setpoint": {
         "name": "Setpoint"
+      },
+      "food_probe_target": {
+        "name": "Food probe target"
+      },
+      "paired_hood_shutoff_timer": {
+        "name": "Paired hood shutoff timer"
       },
       "sensing_interval": {
         "name": "AI Purify interval"
@@ -288,6 +397,9 @@
       "sound_volume": {
         "name": "Sound volume"
       },
+      "speaker_volume": {
+        "name": "Speaker volume"
+      },
       "target_humidity": {
         "name": "Target humidity"
       },
@@ -296,9 +408,91 @@
       },
       "zone_target_temperature": {
         "name": "Zone target temperature"
+      },
+      "audio_sync": {
+        "name": "Audio sync"
+      },
+      "bass": {
+        "name": "Bass"
+      },
+      "channel_level_center": {
+        "name": "Center level"
+      },
+      "channel_level_front_top": {
+        "name": "Front top level"
+      },
+      "channel_level_rear": {
+        "name": "Rear level"
+      },
+      "channel_level_rear_side": {
+        "name": "Rear side level"
+      },
+      "channel_level_rear_top": {
+        "name": "Rear top level"
+      },
+      "channel_level_side": {
+        "name": "Side level"
+      },
+      "channel_level_wide": {
+        "name": "Wide level"
+      },
+      "eq_band_1": {
+        "name": "EQ 150 Hz"
+      },
+      "eq_band_2": {
+        "name": "EQ 300 Hz"
+      },
+      "eq_band_3": {
+        "name": "EQ 600 Hz"
+      },
+      "eq_band_4": {
+        "name": "EQ 1.2 kHz"
+      },
+      "eq_band_5": {
+        "name": "EQ 2.5 kHz"
+      },
+      "eq_band_6": {
+        "name": "EQ 5 kHz"
+      },
+      "eq_band_7": {
+        "name": "EQ 10 kHz"
+      },
+      "treble": {
+        "name": "Treble"
+      },
+      "woofer_level": {
+        "name": "Woofer level"
       }
     },
     "select": {
+      "north_flap": {
+        "name": "North flap",
+        "state": {
+          "stop": "Fixed",
+          "vertical": "Swing"
+        }
+      },
+      "east_flap": {
+        "name": "East flap",
+        "state": {
+          "stop": "Fixed",
+          "vertical": "Swing"
+        }
+      },
+      "south_flap": {
+        "name": "South flap",
+        "state": {
+          "stop": "Fixed",
+          "vertical": "Swing"
+        }
+      },
+      "west_flap": {
+        "name": "West flap",
+        "state": {
+          "stop": "Fixed",
+          "vertical": "Swing"
+        }
+      },
       "welcome_lighting_proximity": {
         "name": "Welcome lighting proximity",
         "state": {
@@ -413,6 +607,32 @@
           "87": "Rinse Only"
         }
       },
+      "dishwasher_cycle_dw8700b": {
+        "name": "Cycle",
+        "state": {
+          "80": "Delicate",
+          "83": "Normal",
+          "84": "Heavy",
+          "86": "Express 60",
+          "90": "Self clean",
+          "0e": "AI Wash",
+          "07": "Pre blast",
+          "8d": "Pots and pans",
+          "85": "Delicate",
+          "0c": "Express",
+          "0d": "Self clean",
+          "8e": "Plastic",
+          "8f": "Baby Care",
+          "82": "Auto",
+          "8a": "Eco",
+          "a7": "Heavy",
+          "a8": "Express",
+          "8c": "Extra Silence",
+          "88": "Self Clean",
+          "87": "Rinse Only",
+          "01": "Pre-wash"
+        }
+      },
       "dispense_type": {
         "name": "Dispense type"
       },
@@ -451,7 +671,16 @@
           "7f": "Time Dry",
           "98": "Quick Dry 35",
           "eb": "Delicates",
-          "b6": "Synthetics"
+          "b6": "Synthetics",
+          "94": "Towels",
+          "a1": "Wrinkle Away",
+          "ad": "Shirt/Blouse",
+          "ae": "Undergarment",
+          "af": "Sweater",
+          "b0": "Accessory",
+          "92": "Air Wash",
+          "b4": "Outdoor Care",
+          "95": "Time Dry"
         }
       },
       "dryer_cycle_table_03": {
@@ -476,6 +705,7 @@
           "1a": "Wool",
           "1b": "Bedding",
           "1c": "Shirts",
+          "43": "Shirts",
           "1d": "Towels",
           "1e": "Outdoor",
           "1f": "Mixed load",
@@ -510,7 +740,10 @@
           "35": "Wrinkle Away",
           "36": "Air Fluff",
           "3e": "Small Load",
-          "2e": "Eco Normal"
+          "2e": "Eco Normal",
+          "42": "Refresh",
+          "44": "Quick Dry",
+          "47": "Pet Care Dry"
         }
       },
       "dryer_dry_level": {
@@ -522,6 +755,17 @@
           "normal": "Normal",
           "more": "More",
           "very": "Very"
+        }
+      },
+      "drying_temperature": {
+        "name": "Heat",
+        "state": {
+          "none": "No heat",
+          "extra_low": "Extra low",
+          "low": "Low",
+          "medium_low": "Medium low",
+          "medium": "Medium",
+          "high": "High"
         }
       },
       "favorite_capacity": {
@@ -562,7 +806,15 @@
           "cv_fdr_soft_freezer": "Soft freezer",
           "fconvert_freezer": "Freeze",
           "fconvert_fridge": "Fridge",
-          "fconvert_off": "Off"
+          "fconvert_off": "Off",
+          "cv_ttype_freezer": "Freezer",
+          "cv_ttype_soft_freezer": "Soft freezer",
+          "cv_ttype_chill": "Chill",
+          "cv_ttype_cool": "Cool",
+          "cv_ttype_ferment": "Ferment",
+          "cv_ttype_kimchi_warm": "Kimchi, weak",
+          "cv_ttype_kimchi_normal": "Kimchi",
+          "cv_ttype_kimchi_cold": "Kimchi, strong"
         }
       },
       "heated_dry": {
@@ -644,7 +896,21 @@
           "steam_roast": "Steam roast",
           "upper_steam_bake": "Upper steam bake",
           "descale": "Descale",
-          "drain": "Drain"
+          "drain": "Drain",
+          "healthycook1": "Healthy cook 1",
+          "healthycook2": "Healthy cook 2",
+          "healthycook3": "Healthy cook 3",
+          "healthycook4": "Healthy cook 4",
+          "healthycook5": "Healthy cook 5",
+          "healthycook6": "Healthy cook 6",
+          "upper_healthycook1": "Upper healthy cook 1",
+          "upper_healthycook2": "Upper healthy cook 2",
+          "upper_healthycook3": "Upper healthy cook 3",
+          "upper_healthycook4": "Upper healthy cook 4",
+          "lower_healthycook1": "Lower healthy cook 1",
+          "lower_healthycook2": "Lower healthy cook 2",
+          "lower_healthycook3": "Lower healthy cook 3",
+          "lower_healthycook4": "Lower healthy cook 4"
         }
       },
       "operating_mode": {
@@ -775,6 +1041,9 @@
           "mute": "Mute"
         }
       },
+      "sound_tone": {
+        "name": "Sound tone"
+      },
       "energy_saving_mode": {
         "name": "Energy saving mode"
       },
@@ -805,6 +1074,17 @@
           "extra_high": "Extra high"
         }
       },
+      "dryer_temperature": {
+        "name": "Temperature",
+        "state": {
+          "none": "None",
+          "extra_low": "Extra low",
+          "low": "Low",
+          "medium_low": "Medium low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
       "wash_temperature": {
         "name": "Wash temperature",
         "state": {
@@ -821,6 +1101,30 @@
         "name": "Cycle",
         "state": {
           "01": "Normal",
+          "11": "Wool",
+          "19": "Rinse + Spin",
+          "1b": "Boil Wash",
+          "1e": "Kids",
+          "1f": "Daily Wash",
+          "2c": "Synthetics",
+          "2f": "Cotton",
+          "30": "Denim",
+          "31": "Dark Garment",
+          "33": "Eco Drum Clean",
+          "34": "Super Eco Wash",
+          "35": "Outdoor Care",
+          "37": "Baby Care",
+          "3a": "Bedding",
+          "3b": "Spin Only",
+          "3e": "Optimal Wash",
+          "3f": "Ironing Eco Cotton",
+          "41": "Gardening",
+          "42": "Active Wear",
+          "43": "Sanitize",
+          "47": "Super Speed",
+          "48": "Delicates",
+          "50": "Cotton Dry",
+          "51": "Synthetics Dry",
           "55": "Whites",
           "57": "Self Clean+",
           "5b": "Cotton",
@@ -846,7 +1150,23 @@
           "75": "Delicates",
           "77": "Perm Press",
           "78": "Quick Wash",
+          "91": "Self Clean",
+          "94": "Towels",
+          "9c": "Heavy Duty",
+          "9d": "Rinse + Spin",
+          "9e": "Perm Press",
+          "9f": "Quick Wash",
+          "a2": "Delicates",
+          "a3": "Active Wear",
+          "a5": "Bedding",
+          "a9": "Sanitize",
+          "aa": "Whites",
+          "ab": "Eco Cold",
+          "b1": "Self Clean+",
           "ba": "Drain/Spin",
+          "bd": "Auto Optimal Wash",
+          "c7": "Eco Drum Clean",
+          "ca": "Air Wash",
           "d0": "Cotton",
           "d1": "E Cotton",
           "d2": "Synthetics",
@@ -859,7 +1179,9 @@
           "da": "Super Eco Wash",
           "db": "Super Speed",
           "dc": "15' Quick Wash",
-          "e4": "Anti Allergen"
+          "e3": "Daily Wash",
+          "e4": "Anti Allergen",
+          "e7": "Speed Wash+Dry"
         }
       },
       "washer_cycle_table_02": {
@@ -972,7 +1294,14 @@
           "5f": "Spin Only",
           "63": "Power Steam",
           "67": "Steam Allergen",
-          "68": "Steam Bulky"
+          "68": "Steam Bulky",
+          "a1": "Normal",
+          "a7": "Product Care",
+          "a9": "Tide Pod Cold",
+          "ad": "AI OptiWash+Dry",
+          "59": "Perm Press",
+          "a8": "Time Dry",
+          "aa": "Air Fluff"
         }
       },
       "washer_dry_level": {
@@ -985,7 +1314,12 @@
           "180": "3 hr",
           "240": "4 hr",
           "none": "Off",
-          "cupboard": "Cupboard"
+          "cupboard": "Cupboard",
+          "damp": "Damp",
+          "less": "Less",
+          "normal": "Normal",
+          "more": "More",
+          "very": "Very"
         }
       },
       "zone_mode": {
@@ -1035,6 +1369,13 @@
           "smart": "Smart",
           "high": "High",
           "low": "Low"
+        }
+      },
+      "always_on_display_mode": {
+        "name": "Always-on display mode",
+        "state": {
+          "always": "Always",
+          "scheduled": "Scheduled"
         }
       },
       "ventilation_mode": {
@@ -1117,6 +1458,121 @@
           "low": "Low",
           "high": "High"
         }
+      },
+      "ambient_light_color": {
+        "name": "Ambient light color",
+        "state": {
+          "natural": "Natural",
+          "cool": "Cool",
+          "warm": "Warm"
+        }
+      },
+      "audio_prompt_language": {
+        "name": "Audio prompt language",
+        "state": {
+          "eng": "English",
+          "deu": "German",
+          "fra": "French",
+          "kor": "Korean",
+          "spa": "Spanish",
+          "eng_uk": "English (UK)",
+          "ita": "Italian"
+        }
+      },
+      "tv_remote": {
+        "name": "TV remote control",
+        "state": {
+          "tv_remote_all": "All remotes",
+          "tv_remote_off": "Off",
+          "tv_remote_samsung": "Samsung remotes only"
+        }
+      },
+      "equalizer": {
+        "name": "Equalizer",
+        "state": {
+          "none": "None",
+          "pop": "Pop",
+          "jazz": "Jazz",
+          "classic": "Classic",
+          "custom": "Custom"
+        }
+      },
+      "cleaning_mode": {
+        "name": "Cleaning mode",
+        "state": {
+          "auto": "Auto",
+          "part": "Spot",
+          "repeat": "Repeat",
+          "manual": "Manual",
+          "stop": "Stop",
+          "map": "Map",
+          "spot": "Spot",
+          "area": "Room",
+          "object": "Object"
+        }
+      },
+      "robot_sound": {
+        "name": "Sound",
+        "state": {
+          "soundeffect": "Sound effects",
+          "mute": "Mute",
+          "voice": "Voice",
+          "voicefeed": "Voice"
+        }
+      },
+      "smart_ventilate_mode": {
+        "name": "Smart ventilate mode",
+        "state": {
+          "sensing": "Detection only",
+          "alarm": "Get notifications",
+          "airpurify": "Quietly ventilate"
+        }
+      },
+      "picture_mode": {
+        "name": "Picture mode"
+      },
+      "rear_speaker_position": {
+        "name": "Rear speaker placement",
+        "state": {
+          "front": "Front",
+          "rear": "Rear"
+        }
+      },
+      "open_app": {
+        "name": "Open app"
+      },
+      "cleaning_method": {
+        "name": "Cleaning method",
+        "state": {
+          "vacuum": "Vacuum",
+          "mop": "Mop",
+          "atonce": "Vacuum and mop",
+          "mopaftervacuum": "Mop after vacuum"
+        }
+      },
+      "water_level": {
+        "name": "Water level",
+        "state": {
+          "veryhigh": "Very high",
+          "high": "High",
+          "med": "Medium",
+          "low": "Low",
+          "verylow": "Very low"
+        }
+      },
+      "cleaning_option": {
+        "name": "Cleaning option",
+        "state": {
+          "daily": "Daily",
+          "intensive": "Intensive",
+          "light": "Light"
+        }
+      },
+      "vertical_angle": {
+        "name": "Vertical vane angle"
+      },
+      "horizontal_angle": {
+        "name": "Horizontal vane angle"
       }
     },
     "sensor": {
@@ -1156,9 +1612,6 @@
       "auto_ventilation_action": {
         "name": "Auto ventilation action"
       },
-      "automatic_ventilation_state": {
-        "name": "Automatic ventilation state"
-      },
       "battery": {
         "name": "Battery"
       },
@@ -1182,6 +1635,20 @@
         "state": {
           "observe": "Push (observe)",
           "poll": "Polling"
+        }
+      },
+      "last_response": {
+        "name": "Last response"
+      },
+      "filter_activity": {
+        "name": "Filter activity",
+        "state": {
+          "none": "Idle",
+          "filtering": "Filtering",
+          "bypassing": "Bypassing",
+          "waiting": "Waiting",
+          "stopping": "Stopping",
+          "sensing": "Sensing"
         }
       },
       "cooktop_running_state": {
@@ -1296,6 +1763,12 @@
       "drum_clean_last_cleaned": {
         "name": "Drum last cleaned"
       },
+      "combo_dry_clean_cycles_remaining": {
+        "name": "Drum clean (drying) due in"
+      },
+      "combo_dry_clean_last_cleaned": {
+        "name": "Drum last cleaned (drying)"
+      },
       "quick_wash": {
         "name": "Quick wash",
         "state": {
@@ -1408,13 +1881,35 @@
         "name": "Operation time"
       },
       "oven_state": {
-        "name": "Cavity state"
+        "name": "Cavity state",
+        "state": {
+          "ready": "Ready",
+          "preheat": "Preheat",
+          "cooking": "Cooking",
+          "finish": "Finished"
+        }
       },
       "cavity_state": {
-        "name": "Cavity state"
+        "name": "Cavity state",
+        "state": {
+          "ready": "Ready",
+          "preheat": "Preheat",
+          "cooking": "Cooking",
+          "finish": "Finished"
+        }
       },
       "power_level": {
         "name": "Power level"
+      },
+      "paired_hood_fan_setting": {
+        "name": "Paired hood fan setting",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "boost": "Boost"
+        }
       },
       "paired_hood_fan_speed": {
         "name": "Paired hood fan speed"
@@ -1424,6 +1919,12 @@
       },
       "paired_hood_model": {
         "name": "Paired hood model"
+      },
+      "paired_hood_shutoff_timer_set": {
+        "name": "Paired hood shutoff timer set"
+      },
+      "paired_hood_shutoff_timer_state": {
+        "name": "Paired hood shutoff timer status"
       },
       "power_energy_kwh": {
         "name": "Power energy"
@@ -1446,12 +1947,14 @@
           "idle": "Idle",
           "delaywash": "Delayed start",
           "weightsensing": "Weight sensing",
+          "laundrysensing": "Laundry sensing",
           "wash": "Washing",
           "rinse": "Rinsing",
           "spin": "Spinning",
           "finish": "Finished",
           "steaming": "Steaming",
           "airwashing": "Air washing",
+          "aidrying": "Drying",
           "drying": "Drying",
           "dryingwithdooropen": "Venting",
           "cooling": "Cooling",
@@ -1462,6 +1965,15 @@
       },
       "progress_percentage": {
         "name": "Progress percent"
+      },
+      "wash_progress_percentage": {
+        "name": "Wash progress percent"
+      },
+      "dry_progress_percentage": {
+        "name": "Dry progress percent"
+      },
+      "wash_remaining_minutes": {
+        "name": "Wash time remaining"
       },
       "selfcheck_error": {
         "name": "Self-check error"
@@ -1530,6 +2042,57 @@
       },
       "zone_temperature": {
         "name": "Zone temperature"
+      },
+      "zone_water_law_offset": {
+        "name": "Zone water law offset"
+      },
+      "zone2_water_law_offset": {
+        "name": "Zone 2 water law offset"
+      },
+      "fsv_outdoor_curve_cold_point": {
+        "name": "Water law outdoor temperature curve, cold point (FSV 2011)"
+      },
+      "fsv_outdoor_curve_warm_point": {
+        "name": "Water law outdoor temperature curve, warm point (FSV 2012)"
+      },
+      "fsv_water_law_1_cold_target": {
+        "name": "Water law 1 target temperature at cold outdoor temperature (FSV 2021)"
+      },
+      "fsv_water_law_1_warm_target": {
+        "name": "Water law 1 target temperature at warm outdoor temperature (FSV 2022)"
+      },
+      "fsv_water_law_2_cold_target": {
+        "name": "Water law 2 target temperature at cold outdoor temperature (FSV 2031)"
+      },
+      "fsv_water_law_2_warm_target": {
+        "name": "Water law 2 target temperature at warm outdoor temperature (FSV 2032)"
+      },
+      "fsv_dhw_temperature_maximum": {
+        "name": "DHW target temperature maximum limit (FSV 1051)"
+      },
+      "fsv_dhw_temperature_minimum": {
+        "name": "DHW target temperature minimum limit (FSV 1052)"
+      },
+      "fsv_dhw_application_mode": {
+        "name": "DHW application mode (FSV 3011)"
+      },
+      "fsv_heating_dhw_priority": {
+        "name": "Heating and DHW priority (FSV 4011)"
+      },
+      "fsv_heating_dhw_changeover_temperature": {
+        "name": "Heating/DHW priority changeover outdoor temperature (FSV 4012)"
+      },
+      "fsv_backup_heater_application": {
+        "name": "Backup heater application (FSV 4021)"
+      },
+      "fsv_heating_outlet_temperature_maximum": {
+        "name": "Heating water outlet temperature maximum limit (FSV 1031)"
+      },
+      "fsv_heating_outlet_temperature_minimum": {
+        "name": "Heating water outlet temperature minimum limit (FSV 1032)"
+      },
+      "fsv_zone_control_application": {
+        "name": "Zone control application (FSV 4061)"
       },
       "zone2_temperature": {
         "name": "Zone 2 temperature"
@@ -1608,6 +2171,239 @@
       },
       "auto_changeover_heat_secondary_offset": {
         "name": "Auto changeover heating secondary offset"
+      },
+      "cooktop_device_type": {
+        "name": "Device type code"
+      },
+      "cooktop_flex_coil": {
+        "name": "Flex coil code"
+      },
+      "main_timer_set": {
+        "name": "Main timer setting"
+      },
+      "burner_pan_size": {
+        "name": "Burner {number} pan size"
+      },
+      "cooktop_timer_remaining": {
+        "name": "Timer Remaining"
+      },
+      "cooktop_timer_status": {
+        "name": "Timer Status"
+      },
+      "cooktop_ring_size": {
+        "name": "Burner {number} Ring Size",
+        "state": {
+          "idle": "Idle",
+          "single": "Single",
+          "dual": "Dual",
+          "triple": "Triple"
+        }
+      },
+      "heat_generated_kwh": {
+        "name": "Heat generated"
+      },
+      "cycle_flow_temperature": {
+        "name": "Cycle flow temperature"
+      },
+      "cycle_return_temperature": {
+        "name": "Cycle return temperature"
+      },
+      "cycle_flow_rate": {
+        "name": "Cycle flow rate"
+      },
+      "cycle_pump_speed": {
+        "name": "Cycle pump speed"
+      },
+      "compressor_frequency": {
+        "name": "Compressor frequency"
+      },
+      "compressor_target_frequency": {
+        "name": "Compressor target frequency"
+      },
+      "discharge_temperature": {
+        "name": "Discharge temperature"
+      },
+      "evaporator_saturation_temperature": {
+        "name": "Evaporator saturation temperature"
+      },
+      "suction_temperature": {
+        "name": "Suction temperature"
+      },
+      "cycle_updated": {
+        "name": "Cycle updated"
+      },
+      "three_way_valve": {
+        "name": "3-way valve"
+      },
+      "current_eq_mode": {
+        "name": "Current EQ mode"
+      },
+      "installation_type": {
+        "name": "Installation type"
+      },
+      "bluetooth_connection_type": {
+        "name": "Bluetooth connection type"
+      },
+      "audio_codec": {
+        "name": "Audio codec"
+      },
+      "micom_version": {
+        "name": "Micom version"
+      },
+      "network_connection": {
+        "name": "Connection",
+        "state": {
+          "ethernet": "Ethernet",
+          "wifi": "Wi-Fi"
+        }
+      },
+      "sound_from": {
+        "name": "Sound from"
+      },
+      "speaker_status": {
+        "name": "Speaker status"
+      },
+      "wifi_signal": {
+        "name": "Wi-Fi signal"
+      },
+      "robot_status": {
+        "name": "Robot status",
+        "state": {
+          "cleaning": "Cleaning",
+          "point": "Spot cleaning",
+          "homing": "Returning to base",
+          "charging": "Charging",
+          "idle": "Idle",
+          "pause": "Paused",
+          "alarm": "Alarm",
+          "reserve": "Scheduled",
+          "poweroff": "Powered off",
+          "charged": "Charged"
+        }
+      },
+      "robot_movement": {
+        "name": "Movement"
+      },
+      "robot_last_clean_start": {
+        "name": "Last clean started"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Last clean elapsed time"
+      },
+      "robot_last_clean_cells": {
+        "name": "Last clean cells cleaned"
+      },
+      "robot_last_clean_type": {
+        "name": "Last clean type"
+      },
+      "robot_last_clean_suction": {
+        "name": "Last clean suction"
+      },
+      "robot_last_clean_error": {
+        "name": "Last clean error"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Voice feedback language"
+      },
+      "robot_speaker_level": {
+        "name": "Speaker level"
+      },
+      "oven_setpoint": {
+        "name": "Setpoint"
+      },
+      "air_sensing_interval": {
+        "name": "Air sensing interval"
+      },
+      "range_hood_pm10_air_quality": {
+        "name": "PM10 air quality",
+        "state": {
+          "good": "Good",
+          "normal": "Normal",
+          "poor": "Poor",
+          "very_poor": "Very poor",
+          "processing": "Processing"
+        }
+      },
+      "range_hood_pm25_air_quality": {
+        "name": "PM2.5 air quality",
+        "state": {
+          "good": "Good",
+          "normal": "Normal",
+          "poor": "Poor",
+          "very_poor": "Very poor",
+          "processing": "Processing"
+        }
+      },
+      "range_hood_pm1_air_quality": {
+        "name": "PM1.0 air quality",
+        "state": {
+          "good": "Good",
+          "normal": "Normal",
+          "poor": "Poor",
+          "very_poor": "Very poor",
+          "processing": "Processing"
+        }
+      },
+      "range_hood_last_air_sensing_level": {
+        "name": "Last air sensing level",
+        "state": {
+          "good": "Good",
+          "normal": "Normal",
+          "poor": "Poor",
+          "very_poor": "Very poor"
+        }
+      },
+      "range_hood_clean_level": {
+        "name": "Clean level",
+        "state": {
+          "good": "Good",
+          "normal": "Normal",
+          "poor": "Poor",
+          "very_poor": "Very poor"
+        }
+      },
+      "illuminance": {
+        "name": "Illuminance"
+      },
+      "channel": {
+        "name": "Channel"
+      },
+      "now_showing": {
+        "name": "Now showing"
+      },
+      "cast_session": {
+        "name": "Cast session"
+      },
+      "cast_item": {
+        "name": "Cast item"
+      },
+      "battery_health": {
+        "name": "Battery health"
+      },
+      "deodorization_filter_usage": {
+        "name": "Deodorizing filter usage"
+      },
+      "deodorization_filter_status": {
+        "name": "Deodorizing filter status",
+        "state": {
+          "normal": "Normal",
+          "wash": "Wash",
+          "replace": "Replace"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Dust collector filter usage"
+      },
+      "dust_collector_filter_status": {
+        "name": "Dust collector filter status",
+        "state": {
+          "normal": "Normal",
+          "wash": "Wash",
+          "replace": "Replace"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "UV sterilization type"
       }
     },
     "switch": {
@@ -1755,6 +2551,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambient light follows power"
+      },
       "led_night_light": {
         "name": "Door LED night light"
       },
@@ -1775,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Pre-wash"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Rapid freezing"
@@ -1799,6 +2601,9 @@
       },
       "storm_wash": {
         "name": "Storm Wash+"
+      },
+      "vacation_mode": {
+        "name": "Vacation mode"
       },
       "welcome_lighting": {
         "name": "Welcome lighting"
@@ -1826,6 +2631,12 @@
       },
       "indicator_light": {
         "name": "Indicator light"
+      },
+      "always_on_display": {
+        "name": "Always-on display"
+      },
+      "bluetooth_discoverable": {
+        "name": "Bluetooth discoverable"
       },
       "windfree": {
         "name": "Wind-Free mode"
@@ -1857,11 +2668,68 @@
       "speed_booster": {
         "name": "Speed Booster"
       },
+      "hi_temp_wash": {
+        "name": "Hi-temp wash"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
+      },
       "damp_alert": {
         "name": "Damp alert"
       },
+      "stay_connect": {
+        "name": "Stay connected"
+      },
       "extra_rinse": {
         "name": "Extra rinse"
+      },
+      "active_voice_amplifier": {
+        "name": "Active Voice Amplifier"
+      },
+      "audio_prompt": {
+        "name": "Audio prompt"
+      },
+      "auto_power_down": {
+        "name": "Auto power down"
+      },
+      "auto_update": {
+        "name": "Auto update"
+      },
+      "bass_boost": {
+        "name": "Bass boost"
+      },
+      "night_mode": {
+        "name": "Night mode"
+      },
+      "pass_through": {
+        "name": "Pass-through"
+      },
+      "q_symphony": {
+        "name": "Q-Symphony"
+      },
+      "spacefit_sound": {
+        "name": "SpaceFit Sound"
+      },
+      "voice_amplifier": {
+        "name": "Voice amplifier"
+      },
+      "repeated_cleaning": {
+        "name": "Repeat cleaning"
+      },
+      "buzzer_sound": {
+        "name": "Buzzer sound"
+      },
+      "smart_ventilate": {
+        "name": "Smart ventilate"
+      },
+      "hood_do_not_disturb": {
+        "name": "Do not disturb"
+      },
+      "robot_lighting": {
+        "name": "Lighting"
+      },
+      "ai_energy_mode": {
+        "name": "AI Energy Mode"
       }
     },
     "time": {
@@ -1895,13 +2763,50 @@
       "sensing_skip_end": {
         "name": "AI Purify sensing skip end"
       },
+      "always_on_display_start": {
+        "name": "Always-on display start"
+      },
+      "always_on_display_end": {
+        "name": "Always-on display end"
+      },
       "sensing_skip_start": {
         "name": "AI Purify sensing skip start"
+      },
+      "hood_do_not_disturb_start": {
+        "name": "Do not disturb start"
+      },
+      "hood_do_not_disturb_end": {
+        "name": "Do not disturb end"
       }
     },
     "water_heater": {
       "dhw": {
         "name": "Hot water"
+      }
+    },
+    "vacuum": {
+      "robot_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "state": {
+              "normal": "Normal",
+              "turbo": "Turbo",
+              "quiet": "Quiet",
+              "extra_quiet": "Extra quiet",
+              "ultra_quiet": "Ultra quiet"
+            }
+          }
+        }
+      }
+    },
+    "remote": {
+      "remote": {
+        "name": "Remote"
+      }
+    },
+    "notify": {
+      "notification": {
+        "name": "Notifications"
       }
     }
   },
@@ -1940,6 +2845,16 @@
         "title": "This appliance likely uses a pre-shared key",
         "description": "{host} refused the automatic certificate, and its unencrypted security metadata says it authenticates with a pre-shared key instead. LocalThings can't obtain that key itself, so import one you already hold. An AC14K_M CA certificate is also offered, but no appliance that refused the automatic certificate has been reported to accept one.\n\nAppliances that use a pre-shared key are ones we're still working to understand, and you're likely to run into problems with them. Our plan, what we've found so far, and a place to leave feedback are in [issue #435]({issue_url}).",
         "menu_options": {
+          "psk_owner": "Import an owner pre-shared key",
+          "psk_peer": "Import a peer pre-shared key",
+          "fallback_ca": "Try an AC14K_M CA certificate"
+        }
+      },
+      "credential_timeout": {
+        "title": "Appliance stopped answering",
+        "description": "{host} answered on its local API port but stopped responding during the certificate handshake, even after a retry. Some appliances do this when they take a pre-shared key instead of a certificate. Others are still holding an old connection, which restarting the appliance clears. If you've just restarted it, try again. Otherwise, import a pre-shared key you already hold: LocalThings can't obtain one itself. An AC14K_M CA certificate is also offered, but no appliance that ignored the automatic certificate has been reported to accept one.\n\nAppliances that use a pre-shared key are ones we're still working to understand, and you're likely to run into problems with them. Our plan, what we've found so far, and a place to leave feedback are in [issue #435]({issue_url}).",
+        "menu_options": {
+          "retry_probe": "Try again",
           "psk_owner": "Import an owner pre-shared key",
           "psk_peer": "Import a peer pre-shared key",
           "fallback_ca": "Try an AC14K_M CA certificate"
@@ -2015,14 +2930,23 @@
         "data": {
           "device_token": "Device token (leave empty to request one)"
         }
+      },
+      "non_appliance_stack": {
+        "title": "Appliance not found behind this address",
+        "description": "{host} answered, but only with a helper OCF service, not the appliance's own. Samsung appliances run this helper alongside their own service, and some leave only the helper answering while they're asleep or in standby. LocalThings looked for the appliance's own service and didn't find it. That usually means one of these:\n\n- **The appliance is asleep or in standby.** Wake it: turn a TV or soundbar on, or touch the appliance's screen or control panel. Then try again within a minute.\n- **Home Assistant can't see the appliance's discovery traffic.** It has to be on the same subnet and VLAN. A Home Assistant container on a Docker bridge network doesn't count: use host networking or a macvlan network.\n\nA pre-shared key won't help here. The helper refuses every credential, so setup has to reach the appliance's own service first.",
+        "menu_options": {
+          "retry_probe": "Try again",
+          "user": "Enter a different address"
+        }
       }
     },
     "error": {
       "no_response": "No response from that IP address — nothing came back on any port in the appliance's local API range (UDP 49152-49160). Check the IP address is correct, the appliance is powered on and on the same network as Home Assistant, and that no firewall is dropping UDP traffic to it.",
       "ports_closed": "That IP address is reachable, but it actively refused every port in the local API range (UDP 49152-49160) and answered nothing on the discovery channel. It is most likely not a Samsung appliance, or not one with the local API enabled.",
       "no_dtls_server": "Ports in the local API range are reachable at that address, but nothing there answered a DTLS handshake. Check that the IP address belongs to the appliance and not another device on your network.",
+      "exec_memory_denied": "Home Assistant isn't allowed to create executable memory, which the DTLS library needs for its callbacks, so no handshake could even start. This is a setting on the Home Assistant host, not a problem with the appliance. On a systemd install, set MemoryDenyWriteExecute=no (or remove the line) in the Home Assistant service unit and restart it. SELinux's deny_execmem setting and hardened kernels can cause the same. The Home Assistant log has the exact error.",
       "appliance_no_dtls": "That address is a Samsung appliance — it identified itself as {model} over the unencrypted discovery channel and advertised its secure port as {port} — but it never completed a DTLS handshake there. The address is not the problem. Check whether the appliance has Remote Control or a similar setting switched off at its panel, and see the Home Assistant log for the exact failure.",
-      "non_appliance_stack": "Something at that IP address answered, but it identified itself as an OCF service that isn't an appliance. Some Samsung appliances run one alongside their own, and LocalThings can only find the appliance behind it when Home Assistant is on the same network segment. Put Home Assistant and the appliance on the same subnet and VLAN, then try again.",
+      "non_appliance_stack": "Something at that IP address answered, but only with a helper OCF service, not the appliance's own. If the appliance is asleep or in standby, wake it and try again. Otherwise, Home Assistant has to be on the same subnet and VLAN as the appliance, and not on a Docker bridge network.",
       "multiple_appliances": "More than one Samsung appliance answers at that IP address, and LocalThings can't yet choose between them. Please report it on the LocalThings issue tracker and include the Home Assistant log.",
       "handshake_timeout": "The appliance answered on its local API port but never finished the DTLS handshake, even after a retry. Try again. If it keeps failing, restarting the appliance clears the connections it is still holding; the Home Assistant log has the exact failure.",
       "cert_rejected": "The appliance rejected the certificate. The CA certificate and key are most likely not the AC14K_M CA this appliance trusts, or they don't pair. The Home Assistant log records the exact alert the appliance sent.",
@@ -2034,6 +2958,7 @@
       "handshake_failed": "The appliance refused the DTLS handshake for a reason unrelated to the certificate, most likely a protocol or cipher mismatch. The Home Assistant log records the exact alert it sent.",
       "cloud_unreachable": "Couldn't reach Samsung's cloud gateway to fetch the UUID needed to mint this device's certificate. Check Home Assistant's internet access and try again.",
       "unexpected_response": "Connected to the device successfully, but it didn't return a usable device description. It may not be an appliance this integration supports. The Home Assistant log records what it sent.",
+      "tv_in_standby": "The TV is in standby. Turn it on, then try again.",
       "cannot_connect": "Cannot connect to the device. Check that the IP address is correct and the appliance is switched on and connected to your network.",
       "invalid_ca": "The CA certificate or private key could not be loaded. Verify the PEM contents are correct and the key matches the certificate.",
       "unknown": "Unexpected error. Check the Home Assistant logs for details.",
@@ -2049,6 +2974,7 @@
       "already_in_progress": "Configuration flow is already in progress",
       "reconfigure_successful": "Address updated",
       "no_entry_for_mac": "No configured appliance stores that MAC address",
+      "second_interface": "Another network interface of a configured appliance, which still answers at its current address",
       "reauth_successful": "The new device token works; the appliance is reconnecting.",
       "reauth_unsupported": "This appliance has no credential to renew here. If it stopped answering, remove and re-add it."
     },
@@ -2062,19 +2988,28 @@
         "title": "LocalThings options",
         "menu_options": {
           "settings": "Device settings",
+          "subdevices": "Subdevices",
           "cloud_courses": "Download cycles",
           "forget_learned_modes": "Forget remembered modes",
-          "debug_write": "Debug: write to a resource"
+          "debug_write": "Debug: write to a resource",
+          "camera_casting": "Camera casting"
         }
       },
       "settings": {
         "title": "Device settings",
-        "description": "Some devices accept certain writes (e.g. default detergent/softener dosing on a washer) even while reporting remote control off. By default, LocalThings blocks every write with a clear error whenever a device reports remote control off, rather than letting the device silently reject it. Only enable this if you've confirmed writes actually work on this device with remote control off -- otherwise you'll trade that clear error for a silent failure.\n\nEstimated finish time is recomputed from the device's remaining-time estimate on every poll, which can drift or get revised by a minute or two between updates. Raise the minimum-change value below to hold the sensor at its last reported value until the estimate moves by at least that many minutes, cutting down on history/logbook noise. Set it to 0 to report every computed change.\n\nSome models report a mode they never list as supported -- an air conditioner sitting in Quiet that only offers Off/Sleep/Speed, for instance. LocalThings remembers any such mode it sees and keeps offering it, so it stays selectable once the device has been in it at least once. Turn this off to offer only what the device advertises; use \"Forget remembered modes\" on the previous screen to clear what has already been remembered.\n\nA laundry device with cloud-downloaded cycles gets a reminder here once it's reported one Home Assistant can't offer yet -- some devices report one even if you've never opened the SmartThings app's \"Download cycles\" screen yourself. Turn this off to stop that reminder and hide any already-named downloaded cycles from the cycle list; nothing already set up is lost, and turning it back on brings it right back.",
+        "description": "Some devices accept certain writes (e.g. default detergent/softener dosing on a washer) even while reporting remote control off. By default, LocalThings blocks every write with a clear error whenever a device reports remote control off, rather than letting the device silently reject it. Only enable this if you've confirmed writes actually work on this device with remote control off -- otherwise you'll trade that clear error for a silent failure.\n\nEstimated finish time is timed from when each remaining-time reading arrives: to the second on appliances that report seconds, and to the nearest minute on those that don't. A revision smaller than about 5% of the time left is held back, up to the minimum-change value below, cutting down on history/logbook noise. Set it to 0 to report every change.\n\nSome models report a mode they never list as supported -- an air conditioner sitting in Quiet that only offers Off/Sleep/Speed, for instance. LocalThings remembers any such mode it sees and keeps offering it, so it stays selectable once the device has been in it at least once. Turn this off to offer only what the device advertises; use \"Forget remembered modes\" on the previous screen to clear what has already been remembered.\n\nA laundry device with cloud-downloaded cycles gets a reminder here once it's reported one Home Assistant can't offer yet -- some devices report one even if you've never opened the SmartThings app's \"Download cycles\" screen yourself. Turn this off to stop that reminder and hide any already-named downloaded cycles from the cycle list; nothing already set up is lost, and turning it back on brings it right back.",
         "data": {
           "bypass_remote_control_lock": "Allow writes even when remote control is reported off",
           "finish_time_hysteresis_minutes": "Estimated finish -- minimum change (minutes)",
           "learn_device_modes": "Remember modes the device reports but doesn't advertise",
           "cloud_courses_enabled": "Offer downloaded cycles"
+        }
+      },
+      "subdevices": {
+        "title": "Subdevices",
+        "description": "Some appliances expose more than one device: each indoor unit of a multi-split system, or each cavity of a dual oven. Others report an extra slot that isn't real hardware, which shows up as a duplicate or empty device. Untick any subdevice that doesn't match something on your appliance. Its device is removed and the integration reloads without it; tick it again to bring it back.",
+        "data": {
+          "enabled_subdevices": "Keep these subdevices"
         }
       },
       "forget_learned_modes": {
@@ -2105,7 +3040,7 @@
       },
       "cloud_manual": {
         "title": "Download cycles",
-        "description": "This appliance reports {total} downloaded cycle(s); {found} have been seen so far.\n\nA downloaded cycle's settings are only visible while that cycle is loaded, and the appliance never reports their names. To add the missing ones ({pending}): in the SmartThings app (not on the appliance itself), open this appliance and tap \"Download cycles\" -- a separate row from \"Cycle\", further down the screen, and the one that matters here. Step through each downloaded program in turn, pausing a few seconds on each so LocalThings can see it, then come back here.\n\nGive each one the name you want to see in Home Assistant. Leave a name blank to keep that cycle out of the cycle list. Names must be unique.\n\nThe Download cycle is the course on this appliance that runs a downloaded program. It is detected automatically, but confirm it here before use: selecting a downloaded cycle writes this course code to the appliance.",
+        "description": "This appliance has at least {total} downloaded cycle(s); {found} have been seen so far.\n\nA downloaded cycle's settings are only visible while that cycle is loaded, and the appliance never reports their names. To add the missing ones ({pending}): in the SmartThings app (not on the appliance itself), open this appliance and tap \"Download cycles\" -- a separate row from \"Cycle\", further down the screen, and the one that matters here. Step through each downloaded program in turn, pausing a few seconds on each so LocalThings can see it, then come back here.\n\nGive each one the name you want to see in Home Assistant. Leave a name blank to keep that cycle out of the cycle list. Names must be unique.\n\nThe Download cycle is the course on this appliance that runs a downloaded program. It is detected automatically, but confirm it here before use: selecting a downloaded cycle writes this course code to the appliance.",
         "data": {
           "download_course": "Download cycle course code"
         }
@@ -2136,6 +3071,13 @@
           "cloud_guided": "Wait again",
           "cloud_finish": "Finish"
         }
+      },
+      "camera_casting": {
+        "title": "Low-latency camera casting",
+        "description": "When you cast a camera to this TV, Home Assistant normally serves it through its own stream, which the TV buffers for about 20 seconds. Turn this on to have LocalThings run ffmpeg and serve the camera itself, which brings the delay down to a few seconds.\n\nThis adds two endpoints to Home Assistant's web server. The TV opens the stream with a random one-time link, because it can't log in. Leave it off unless you cast cameras and the delay matters: nothing else on the TV needs it. Requires ffmpeg and a Home Assistant URL the TV can reach.",
+        "data": {
+          "camera_casting": "Cast cameras through LocalThings (ffmpeg)"
+        }
       }
     },
     "error": {
@@ -2159,6 +3101,10 @@
     "cloud_courses_undiscovered": {
       "title": "Downloaded cycles not set up for {device_name}",
       "description": "{device_name} has {pending} of {total} downloaded cycle(s) that Home Assistant can't offer yet. A downloaded cycle can only be used once the appliance has been seen with it loaded -- in the SmartThings app's \"Download cycles\" screen, not the \"Cycle\" one -- and you've given it a name.\n\nTo set them up, go to Settings > Devices & Services > LocalThings > {device_name} > Configure > Download cycles and follow the instructions there.\n\nDon't use downloaded cycles? Go to Configure > Device settings instead and turn off \"Offer downloaded cycles\" to silence this reminder for good."
+    },
+    "removed_entities": {
+      "title": "Entities removed from {device_name}",
+      "description": "LocalThings removed entities from {device_name} that it no longer provides, usually because they became a different kind of entity in this release. These automations and scripts still refer to them:\n\n{entities}\n\nUpdate them to use the replacement entities on the device page, then dismiss this notice."
     }
   },
   "exceptions": {
@@ -2183,6 +3129,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak isn't available on the selected cycle."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive isn't available on the selected cycle."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Pre-wash isn't available on the selected cycle."
     },
@@ -2191,6 +3140,9 @@
     },
     "command_failed": {
       "message": "The command to {href} failed even after reconnecting: {error}"
+    },
+    "cook_start_unconfirmed": {
+      "message": "Cooking start could not be confirmed and was not retried. Check the appliance before trying again. Details: {error}"
     },
     "command_refused": {
       "message": "The appliance refused the command to {href}: {error}"
@@ -2272,6 +3224,90 @@
     },
     "extra_rinse_unavailable_for_cycle": {
       "message": "Extra Rinse isn't available on the selected cycle."
+    },
+    "paired_hood_fan_off": {
+      "message": "Turn the range hood's fan on before setting its shutoff timer."
+    },
+    "vacuum_unsupported_fan_speed": {
+      "message": "This robot vacuum doesn't support the fan speed {fan_speed}."
+    },
+    "vacuum_unsupported_command": {
+      "message": "This robot vacuum doesn't list {command} among its supported commands."
+    },
+    "vacuum_command_params": {
+      "message": "Robot vacuum commands take no parameters."
+    },
+    "media_option_not_supported": {
+      "message": "This device doesn't offer that option right now."
+    },
+    "unknown_remote_command": {
+      "message": "Unknown remote command: {command}"
+    },
+    "remote_power_unavailable": {
+      "message": "Power control isn't available for this device"
+    },
+    "tv_off": {
+      "message": "The TV is off. Turn it on first."
+    },
+    "wake_on_lan_failed": {
+      "message": "Couldn't send Wake-on-LAN to the TV: {error}"
+    },
+    "unsupported_media_type": {
+      "message": "This TV can play channels, apps, images, video files, HLS streams, cameras and YouTube videos (channel, app, image, video, url or youtube), not {media_type}."
+    },
+    "invalid_channel_number": {
+      "message": "{channel} isn't a channel number; use digits such as 5 or 5-1."
+    },
+    "invalid_app_id": {
+      "message": "Give the app's id (e.g. kIciSQlYEM.plex) or the name of an app the TV has run."
+    },
+    "search_unsupported": {
+      "message": "This device can't search; only Samsung TVs can."
+    },
+    "invalid_media_url": {
+      "message": "{url} isn't an http(s) link to an image, a video file or an HLS stream, or a YouTube link or video id (MJPEG streams and DASH .mpd manifests aren't supported)."
+    },
+    "cast_unsupported": {
+      "message": "This device can't show images or play YouTube videos."
+    },
+    "notify_unsupported": {
+      "message": "This device can't show notifications."
+    },
+    "notify_message_empty": {
+      "message": "The notification message is empty."
+    },
+    "audio_notification_unsupported": {
+      "message": "This device can't play audio notifications."
+    },
+    "audio_notification_media_type": {
+      "message": "The soundbar plays audio as notifications (music, url or an audio/* type), not {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} isn't an http(s) link to an audio file."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Couldn't convert the audio for the soundbar: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant has no local URL the soundbar can download the audio from. Set the local network URL in Settings > System > Network."
+    },
+    "settings_unsupported": {
+      "message": "This device has no TV settings menu to control."
+    },
+    "apps_unsupported": {
+      "message": "This device keeps no list of TV apps."
+    },
+    "invalid_ask": {
+      "message": "extra.ask must be true or false, not {value}."
+    },
+    "camera_timeout": {
+      "message": "Camera {camera} took too long to answer."
+    },
+    "wake_on_lan_no_route": {
+      "message": "Couldn't send Wake-on-LAN to the TV: no network route to {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "The heat pump doesn't accept a temperature setpoint in its current mode. Switch the zone to Heat to set one."
     }
   },
   "selector": {
@@ -2287,6 +3323,7 @@
         "winecellar_bottom": "Bottom wine zone",
         "door_freezer": "Freezer door",
         "door_cooler": "Fridge door",
+        "door_fridge": "Fridge door",
         "door_cvroom": "Flex zone door",
         "door_winecellar": "Wine cellar door",
         "door_onedoorfreezer": "Main door",
@@ -2295,6 +3332,148 @@
         "cubed_ice": "Cubed ice",
         "ice_bites": "Ice Bites",
         "whiskey_ice_ball": "Ice balls"
+      }
+    }
+  },
+  "services": {
+    "start_cooking": {
+      "name": "Start cooking",
+      "description": "Start an oven, range or microwave cooking. Only modes the appliance itself says a remote may start can be used, with its own temperature and time limits for that mode. Remote Control has to be on at the appliance, and it has to be idle. Leave every field empty to start what the mode, setpoint and cook-time entities are holding; otherwise anything left out uses the mode's own default.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The oven, range or microwave to start."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "The cooking mode, as the appliance names it (for example Bake or ConvectionBake). Defaults to the appliance's own default mode."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "In Home Assistant's temperature unit. Rounded to the mode's step. Defaults to the mode's own default. Leave it out for a mode with no temperature."
+        },
+        "duration": {
+          "name": "Cook time",
+          "description": "How long to cook, including preheat. Defaults to the mode's own default."
+        }
+      }
+    },
+    "write_resource": {
+      "name": "Write resource",
+      "description": "Send one or more raw partial-rep writes straight to a device's OCF resources, in order, with an optional settle delay between steps and a delayed re-read at the end -- for reverse-engineering a device's write contract (issue #300), not day-to-day control. This bypasses the remote-control-off block and every write_fn/validate_fn a normal entity write goes through, and sends exactly the fields you give it verbatim: it can misconfigure your appliance. Prefer a real entity, or the Debug write panel in the integration's Configure menu, for anything this integration already models.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The appliance to write to, or one of its subdevices."
+        },
+        "writes": {
+          "name": "Writes",
+          "description": "1-10 writes to perform in order. Each item needs href (the canonical resource, e.g. /mode/vs/0) and payload (a non-empty object sent verbatim as a partial-rep POST, or a list of elements containing href and optionally rep sent verbatim as an OCF Collection batch -- the shape /device/0 answers on a read, and the one measured to start an oven cook; an element may omit rep, and a batch's inner hrefs are never rewritten, not even for a subdevice); settle is how many seconds to wait after that write before starting the next one (0-30, default 0); readback (default true) is whether to read the resource straight back for the \"after\"/\"changed\" fields. Set it false on a board where a write is accepted and then reverted -- on some firmware that immediate GET is itself what triggers the revert, so leaving it on makes the readback part of the experiment. Without it \"changed\" comes back null and verify_after is the only check."
+        },
+        "hold_session_lock": {
+          "name": "Hold the session for the whole sequence",
+          "description": "Keep the device session for the entire sequence, settle delays included, so nothing else -- a routine poll, another entity's write -- can land between two steps and blur which write the appliance was reacting to. On by default. Turning it off takes the session per write and frees it across the waits, which lets entities keep updating during a long sequence at the cost of that certainty."
+        },
+        "verify_after": {
+          "name": "Verify after",
+          "description": "Seconds to wait after the whole sequence finishes before re-reading every href touched, to see whether the values held or were reverted by the board. 0 (default) skips verification."
+        }
+      }
+    },
+    "read_resource": {
+      "name": "Read resource",
+      "description": "Read a device's OCF resources directly, bypassing this integration's entity model. Give an href for a live GET straight from the device -- deliberately not the cache, which can be up to a poll interval stale -- or omit it to get the cached snapshot of every resource this integration currently tracks on that device.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The appliance to read from, or one of its subdevices."
+        },
+        "href": {
+          "name": "Resource href",
+          "description": "Canonical resource href to read (e.g. /mode/vs/0). Add a query after ? to send it with the GET, e.g. /device/1?if=oic.if.b, with & between parameters. Omit to get the cached snapshot of every tracked resource instead of a live GET."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Seconds to allow the read, 10 by default. A longer one also lifts the 64 KB size limit, for a large resource such as a file transfer. Polling and commands wait while it runs."
+        },
+        "save_to_file": {
+          "name": "Save files",
+          "description": "Save each file the read returns to the localthings_downloads folder in the Home Assistant configuration directory, and list the saved files in the response instead of their contents."
+        }
+      }
+    },
+    "observe_resource": {
+      "name": "Observe resource",
+      "description": "Subscribe to one of a device's OCF resources with CoAP OBSERVE for a while, and return every notification it pushed alongside a plain GET of the same resource. For finding fields a device only sends in notifications, not day-to-day use. Polling and writes carry on while it listens. Not available on appliances on TCP 8888.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The appliance to observe, or one of its subdevices."
+        },
+        "href": {
+          "name": "Resource href",
+          "description": "Canonical resource href to observe (e.g. /energy/consumption/vs/0). Add a query after ? to send it with the subscription, as with Read resource."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How many seconds to listen for, up to 120."
+        }
+      }
+    },
+    "forget_known_apps": {
+      "name": "Forget learned TV apps",
+      "description": "Clear the apps a TV has been seen running, which the Open app select and media_player.play_media offer by name. The built-in screens stay. Apps are learned again as the TV shows them, starting with whatever is open right now.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The TV whose learned apps to forget."
+        }
+      }
+    },
+    "search": {
+      "name": "Search on the TV",
+      "description": "Open a search on a Samsung TV: YouTube opens on the results; the other sites open in the TV's browser.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The TV to search on."
+        },
+        "query": {
+          "name": "Query",
+          "description": "What to search for."
+        },
+        "site": {
+          "name": "Site",
+          "description": "Where to search. Defaults to YouTube."
+        }
+      }
+    },
+    "open_settings": {
+      "name": "Open a TV settings page",
+      "description": "Open a page of a Samsung TV's settings menu. The list comes from Samsung's firmware; not every TV has every page, and another page id can be typed in.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The TV to open the page on."
+        },
+        "page": {
+          "name": "Page",
+          "description": "The settings page to open."
+        }
+      }
+    },
+    "set_sleep_timer": {
+      "name": "Set the TV's sleep timer",
+      "description": "Turn a Samsung TV off after this many minutes; 0 turns the sleep timer off. The TV doesn't report the time left, so check it in its menu (General, System Manager, Time, Sleep Timer).",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The TV to set the sleep timer on."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Minutes until the TV turns off; 0 turns the sleep timer off."
+        }
       }
     }
   }

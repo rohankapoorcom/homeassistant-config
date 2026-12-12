@@ -1,0 +1,368 @@
+{
+  "config": {
+    "flow_title": "Nest {serial}",
+    "step": {
+      "user": {
+        "title": "Fledge",
+        "description": "Choose the Nest thermostat running Fledge. It has to be connected to Home Assistant over MQTT first. New to Fledge? Read [the documentation]({docs}).",
+        "data": {
+          "serial": "Thermostat"
+        }
+      },
+      "confirm": {
+        "title": "Fledge",
+        "description": "A Nest thermostat running Fledge was found (serial {serial}). Put Home Assistant on its screen?"
+      },
+      "cards": {
+        "title": "What the thermostat shows",
+        "description": "Each device is a card on the thermostat, in this order (drag to reorder). Turn the ring to browse them, press to open one: a light dims, a switch switches, a thermostat sets its temperature, a speaker its volume. After setup, arrange them in the Fledge panel in the sidebar. [How the cards work]({docs}cards.html).",
+        "data": {
+          "entities": "Devices",
+          "wake": "When the thermostat wakes",
+          "wake_device": "Or open this device",
+          "weather": "Weather",
+          "far": "Someone across the room",
+          "near": "Someone comes up to it",
+          "card_idle": "Screen stays on for",
+          "dim_off": "Turning a light down past 1% turns it off",
+          "outdoor_temperature": "Outside thermometer",
+          "room_sensor": "Room thermometer",
+          "show_thermostat": "Show the thermostat's own card"
+        },
+        "data_description": {
+          "entities": "Lights (a light group works for a whole room), switches, fans, other thermostats, speakers, blinds, cameras, alarms, scenes and scripts. Names, limits, the glance and its faces are set afterwards in the Fledge panel in the sidebar.",
+          "wake": "What shows when you walk up to it, turn the ring or press it while its screen is dark.",
+          "wake_device": "Wake straight into one of the devices above instead.",
+          "weather": "A weather entity: the Nest's own weather (outside temperature, humidity and forecast) and the glance.",
+          "far": "When the Nest sees someone across the room. Fledge keeps the Nest's Farsight on, so its motion sensor always reports at once; Stay dark keeps the screen fully dark.",
+          "near": "When someone comes close, without touching it.",
+          "card_idle": "How long the screen stays on whatever you opened (the cards, or a device on them) with nothing touched and nobody close. Then it times out to the glance (if someone is still about) or dark, and the next wake starts again from the top.",
+          "dim_off": "Turn a light's ring all the way left to switch it off: it holds at 1% for a moment, so a quick spin only dims it. A light that only switches turns off to the left and on to the right.",
+          "outdoor_temperature": "Optional: the outside temperature from this sensor rather than the weather entity.",
+          "room_sensor": "Optional: the Nest regulates from this sensor instead of its own. The Nest needs Fledge's external temperature option for it, which turns off its Bluetooth (real Nest Temperature Sensors stop working). If its reading stops, the Nest goes back to its own sensor.",
+          "show_thermostat": "Off, the Nest still controls your heating, but its screen shows only the devices above: set the temperature from Home Assistant. To stop it being a thermostat at all, turn off its Act as a thermostat switch."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This thermostat is already set up.",
+      "no_thermostats": "No Nest running Fledge was found. Connect it to Home Assistant over MQTT first.",
+      "not_fledge": "This isn't a thermostat running Fledge."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "What the thermostat shows",
+        "description": "Each device is a card on the thermostat, in this order (drag to reorder). Turn the ring to browse them, press to open one: a light dims, a switch switches, a thermostat sets its temperature, a speaker its volume. [How the cards work]({docs}cards.html).",
+        "data": {
+          "entities": "Devices",
+          "wake": "When the thermostat wakes",
+          "wake_device": "Or open this device",
+          "weather": "Weather",
+          "far": "Someone across the room",
+          "near": "Someone comes up to it",
+          "card_idle": "Screen stays on for",
+          "dim_off": "Turning a light down past 1% turns it off",
+          "outdoor_temperature": "Outside thermometer",
+          "room_sensor": "Room thermometer",
+          "show_thermostat": "Show the thermostat's own card"
+        },
+        "data_description": {
+          "entities": "Lights (a light group works for a whole room), switches, fans, other thermostats, speakers, blinds, cameras, alarms, scenes and scripts. Names, limits, the glance and its faces are set afterwards in the Fledge panel in the sidebar.",
+          "wake": "What shows when you walk up to it, turn the ring or press it while its screen is dark.",
+          "wake_device": "Wake straight into one of the devices above instead.",
+          "weather": "A weather entity: the Nest's own weather (outside temperature, humidity and forecast) and the glance.",
+          "far": "When the Nest sees someone across the room. Fledge keeps the Nest's Farsight on, so its motion sensor always reports at once; Stay dark keeps the screen fully dark.",
+          "near": "When someone comes close, without touching it.",
+          "card_idle": "How long the screen stays on whatever you opened (the cards, or a device on them) with nothing touched and nobody close. Then it times out to the glance (if someone is still about) or dark, and the next wake starts again from the top.",
+          "dim_off": "Turn a light's ring all the way left to switch it off: it holds at 1% for a moment, so a quick spin only dims it. A light that only switches turns off to the left and on to the right.",
+          "outdoor_temperature": "Optional: the outside temperature from this sensor rather than the weather entity.",
+          "room_sensor": "Optional: the Nest regulates from this sensor instead of its own. The Nest needs Fledge's external temperature option for it, which turns off its Bluetooth (real Nest Temperature Sensors stop working). If its reading stops, the Nest goes back to its own sensor.",
+          "show_thermostat": "Off, the Nest still controls your heating, but its screen shows only the devices above: set the temperature from Home Assistant. To stop it being a thermostat at all, turn off its Act as a thermostat switch."
+        }
+      }
+    }
+  },
+  "selector": {
+    "wake": {
+      "options": {
+        "chooser": "The device chooser: the thermostat among your devices, zoomed out",
+        "auto": "Automatic: the speaker that's playing, else after sunset a light that's on, else the device chooser",
+        "thermostat": "The thermostat, as the Nest always did"
+      }
+    },
+    "far": {
+      "options": {
+        "glance": "The glance: the time, the weather and what's on",
+        "wake": "What it wakes to",
+        "dark": "Nothing: the screen stays dark"
+      }
+    },
+    "near": {
+      "options": {
+        "wake": "What it wakes to, without a touch",
+        "glance": "The glance",
+        "none": "Nothing more than across the room"
+      }
+    },
+    "focus_command": {
+      "options": {
+        "start": "Start",
+        "pause": "Pause",
+        "resume": "Carry on",
+        "toggle": "Start, pause or carry on",
+        "skip": "Skip to what's next",
+        "stop": "Stop",
+        "busy_on": "Busy on",
+        "busy_off": "Busy off",
+        "length": "Set the next block's length"
+      }
+    },
+    "sound": {
+      "options": {
+        "chime": "Chime",
+        "click": "Click",
+        "none": "None"
+      }
+    }
+  },
+  "issues": {
+    "thermostat_outdated": {
+      "title": "Update the thermostat's Fledge",
+      "description": "The Nest thermostat {serial} runs a Fledge build older than this integration needs, so some of its cards may not work. Install its update from the thermostat's update entity (Settings → Updates)."
+    },
+    "room_sensor_unsupported": {
+      "title": "The Nest can't use the room thermometer yet",
+      "description": "The Nest thermostat {serial} is set to regulate from {sensor}, but it runs without Fledge's external temperature option, so it ignores the readings. Update the Nest's Fledge to turn the option on from Home Assistant, or clear Room thermometer in the integration's options."
+    },
+    "room_sensor_switch": {
+      "title": "Turn on the Nest's external temperature option",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Turn on external temperature",
+            "description": "The Nest thermostat {serial} will regulate from your room thermometer. Turning the option on reboots the Nest (its heating pauses for about a minute) and turns off its Bluetooth, so real Nest Temperature Sensors stop working. If the readings stop, the Nest goes back to its own sensor. You can turn it off again with the Nest's External temperature switch."
+          }
+        },
+        "abort": {
+          "no_switch": "The Nest no longer offers the switch: update its Fledge."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "wake_to": {
+        "name": "Wake to"
+      },
+      "across_the_room": {
+        "name": "Across the room"
+      },
+      "close_up": {
+        "name": "Close up"
+      },
+      "glance_layout": {
+        "name": "Glance layout"
+      }
+    },
+    "switch": {
+      "keep_screen_on": {
+        "name": "Keep screen on"
+      },
+      "call_for_heat": {
+        "name": "Call for heat"
+      },
+      "call_for_hot_water": {
+        "name": "Call for hot water"
+      },
+      "busy_mode": {
+        "name": "Busy mode"
+      }
+    },
+    "button": {
+      "wake_screen": {
+        "name": "Wake screen"
+      }
+    },
+    "sensor": {
+      "heating_today": {
+        "name": "Heating today"
+      },
+      "hot_water_today": {
+        "name": "Hot water today"
+      },
+      "focus": {
+        "name": "Focus",
+        "state": {
+          "ready": "Ready",
+          "focus": "Focusing",
+          "short_break": "Short break",
+          "long_break": "Long break",
+          "paused": "Paused",
+          "waiting": "Waiting for the next",
+          "busy": "Busy"
+        }
+      },
+      "focus_ends": {
+        "name": "Focus ends"
+      },
+      "focus_blocks_today": {
+        "name": "Focus blocks today"
+      }
+    },
+    "binary_sensor": {
+      "night_glance": {
+        "name": "Night glance"
+      },
+      "busy": {
+        "name": "Busy"
+      }
+    },
+    "number": {
+      "focus_length": {
+        "name": "Focus length"
+      }
+    },
+    "event": {
+      "focus_event": {
+        "name": "Focus events",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "focus_started": "Focus started",
+              "focus_done": "Focus done",
+              "break_started": "Break started",
+              "break_done": "Break done",
+              "paused": "Paused",
+              "resumed": "Resumed",
+              "busy_started": "Busy started",
+              "busy_ended": "Busy ended",
+              "stopped": "Stopped"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "notify": {
+      "name": "Notify on the thermostat",
+      "description": "Shows a notification on the Nest's screen, waking it, with a chime (or the sound chosen). A press answers it and a long press (or its time running out) dismisses it; either fires a fledge_notification event with its tag. Returns the tag.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "What it says."
+        },
+        "title": {
+          "name": "Title",
+          "description": "A heading above the message, or over the camera's picture."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Shown above the title when there's no picture."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "Shows this camera's picture, taken now, filling the screen: a doorbell's, say. A camera that only streams (WebRTC, as some Google Nest cameras) has no picture: use Image."
+        },
+        "image": {
+          "name": "Image",
+          "description": "Shows this image entity's picture instead (a doorbell's last event, say), if there's no camera picture."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Its sound on the Nest: a chime, a click or none. Left out, the Nest's own choice (Notifications in Fledge's panel). Needs Fledge v0.14.0 on the Nest."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "How long it shows before it dismisses itself."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Names it, for fledge.dismiss and in its event. Made up if left out."
+        },
+        "thermostat": {
+          "name": "Thermostat",
+          "description": "Which Nests show it; all of them if none is chosen."
+        }
+      }
+    },
+    "dismiss": {
+      "name": "Dismiss on the thermostat",
+      "description": "Takes a notification off the Nest's screen.",
+      "fields": {
+        "tag": {
+          "name": "Tag",
+          "description": "The tag it was shown with."
+        },
+        "thermostat": {
+          "name": "Thermostat",
+          "description": "Which Nests to dismiss it from; all of them if none is chosen."
+        }
+      }
+    },
+    "set_schedule": {
+      "name": "Set the Nest's schedule",
+      "description": "Replaces the named days of a Nest's own weekly schedule, heating or hot water or both, in one write; the other days are kept. An empty list leaves a day with no changes. Writing the heating schedule turns Auto-Schedule off, and sets the temperature that applies now unless the Nest is in Eco.",
+      "fields": {
+        "entity_id": {
+          "name": "Thermostat",
+          "description": "The Nest's thermostat, or any other of its own entities."
+        },
+        "heating": {
+          "name": "Heating",
+          "description": "Days to replace (mon to sun), each a list of changes with a time (HH:MM) and a temp in °C. See the README for an example."
+        },
+        "hot_water": {
+          "name": "Hot water",
+          "description": "Days to replace (mon to sun), each a list of on periods with an on and an off time (HH:MM). See the README for an example."
+        }
+      }
+    },
+    "call_for_heat": {
+      "name": "Call for heat",
+      "description": "While the thermostat's heating control is Home Assistant's, ask it to fire the boiler (heat on) or not (heat off), naming the rooms asking if you like. The ask is renewed every minute; if Home Assistant stops, the thermostat goes back to its own schedule.",
+      "fields": {
+        "heat": {
+          "name": "Heat",
+          "description": "Whether heat is wanted."
+        },
+        "rooms": {
+          "name": "Rooms",
+          "description": "The rooms asking, shown on the thermostat."
+        }
+      }
+    },
+    "focus": {
+      "name": "Focus card",
+      "description": "Works the Focus card's timer on the Nest: starts a focus block (optionally of a given length), pauses or carries on, skips to what's next, stops, or starts and ends busy. The timer runs on the Nest, so a block carries on through a restart.",
+      "fields": {
+        "command": {
+          "name": "Command",
+          "description": "What to do."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Start: a focus block this long. Length: the next block's length."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Busy on: what it says it is, such as In a call."
+        },
+        "thermostat": {
+          "name": "Thermostat",
+          "description": "The Nests to do it on; all of them if none is chosen."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_a_nest": {
+      "message": "{entity_id} doesn't belong to a Nest thermostat running Fledge."
+    },
+    "no_hot_water": {
+      "message": "The Nest {serial} has no hot water schedule."
+    }
+  }
+}
