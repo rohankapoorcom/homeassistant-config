@@ -97,7 +97,7 @@ My comprehensive Home Assistant configuration for a smart home with extensive au
 
 ### Media & Entertainment
 - **[advanced-camera-card](https://github.com/dermotduffy/advanced-camera-card)**: Comprehensive camera card with live viewing, clips browsing, and fullscreen mode
-- **[lovelace-xiaomi-vacuum-map-card](https://github.com/PiotrMachowski/lovelace-xiaomi-vacuum-map-card)**: Robot vacuum mapping interface
+- **[lovelace-vacuum-station-card](https://github.com/rohankapoorcom/lovelace-vacuum-station-card)**: Robot vacuum station, dock, care, and map interface
 - **[mass-player-card](https://github.com/abmantis/mass-player-card)**: Mass (Music Assistant) player controls and interface
 - **[mass_card](https://github.com/abmantis/mass_card)**: Mass (Music Assistant) card for music streaming
 - **[mini-media-player](https://github.com/kalkih/mini-media-player)**: Compact media controls for audio/video
