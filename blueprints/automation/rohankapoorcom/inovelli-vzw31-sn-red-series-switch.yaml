@@ -285,7 +285,11 @@ condition: '{{ trigger.event.data.device_id in device_id }}'
 actions:
   - variables:
       button_id: '{{ trigger.event.data.property_key_name }}'
-      press_count: '{{ trigger.event.data.value }}'
+      press_count: >-
+        {% set v = trigger.event.data.value %}
+        {% set m = ['KeyPressed','KeyReleased','KeyHeldDown','KeyPressed2x',
+                    'KeyPressed3x','KeyPressed4x','KeyPressed5x'] %}
+        {{ m[v] if v is integer else v }}
   - choose:
       - conditions: '{{ button_id == "003" and press_count == "KeyPressed" }}'
         sequence: !input 'config_button'
